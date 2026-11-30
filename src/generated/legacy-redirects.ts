@@ -53,6 +53,7 @@ export const legacyRedirects = {
   '/posts/在电脑上共存MySQL': '/posts/724',
   '/posts/辗转相除法求最大公约数': '/posts/582995',
   '/posts/重装电脑后恢复MySQL数据': '/posts/718',
+  '/posts/转载｜原来爱也可以慢慢学': '/posts/love-can-be-learned',
   '/posts/字幕组动漫资源常见科普': '/posts/477599',
   '/posts/自建图床教程': '/posts/zi-jian-tu-chuang-jiao-cheng',
   '/posts/Android Studio的部署': '/posts/946133',
