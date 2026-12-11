@@ -81,8 +81,9 @@ function buildRedirects(posts) {
     .map(([source, { destination }]) => ({ source, destination, permanent: true }))
 }
 
-function nginxQuote(value) {
-  return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\$/g, '\\$')}"`
+function nginxQuote(value, variableSuffix = '') {
+  const escaped = value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\$/g, '\\$')
+  return `"${escaped}${variableSuffix}"`
 }
 
 function buildOpenRestyConfig(redirects) {
@@ -95,8 +96,9 @@ function buildOpenRestyConfig(redirects) {
   ]
 
   for (const { source, destination } of redirects) {
+    const target = nginxQuote(destination, '$is_args$args')
     for (const candidate of [source, `${source}/`]) {
-      lines.push(`if ($uri = ${nginxQuote(candidate)}) { return 308 ${nginxQuote(destination)}; }`)
+      lines.push(`if ($uri = ${nginxQuote(candidate)}) { return 308 ${target}; }`)
     }
   }
 
@@ -110,6 +112,7 @@ function buildOpenRestyConfig(redirects) {
     '}',
     '',
     'location = /llms.txt {',
+    '  types {}',
     '  default_type text/markdown;',
     '  charset utf-8;',
     '  charset_types text/markdown;',

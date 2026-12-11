@@ -10,6 +10,22 @@ describe('Vercel routing middleware', () => {
     expect(response.headers.get('vary')).toBe('Accept, Accept-Encoding')
   })
 
+  it.each([
+    ['', 'ref=feed'],
+    ['/', 'tag=%E4%B8%AD&tag=%2f%3F&empty=&q=a%2Bb+c'],
+  ])('preserves the raw query on legacy redirects (%s)', (suffix, query) => {
+    const response = middleware(
+      new Request(
+        `https://blog.blueke.top/posts/${encodeURIComponent('三道前端题')}${suffix}?${query}`,
+        {
+          headers: { Accept: 'text/markdown' },
+        },
+      ),
+    )
+    expect(response.status).toBe(308)
+    expect(response.headers.get('location')).toBe(`https://blog.blueke.top/posts/722?${query}`)
+  })
+
   it('rewrites the homepage as Markdown with an explicit content type', () => {
     const response = middleware(
       new Request('https://blog.blueke.top/', {

@@ -12,11 +12,13 @@ export default function middleware(request: Request) {
   const decision = resolveAgentRoute(requestUrl.pathname, request.headers.get('accept') || '')
 
   if (decision.type === 'redirect') {
+    const location = new URL(decision.pathname, requestUrl)
+    location.search = requestUrl.search
     return new Response(null, {
       status: 308,
       headers: {
         ...varyHeaders,
-        Location: new URL(decision.pathname, requestUrl).href,
+        Location: location.href,
       },
     })
   }
