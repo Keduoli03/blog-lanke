@@ -23,7 +23,12 @@ const yiyanIsUrl = /^https?:\/\//.test(yiyanSource)
       <div
         class="size-[200px] lg:size-[300px] rounded-full overflow-hidden border border-primary bg-zinc-100 dark:bg-zinc-800 contain-layout"
       >
-        <img class="size-full object-cover" src={author.avatar} alt="Site owner avatar" loading="lazy" />
+        <img
+          class="size-full object-cover"
+          src={author.avatar}
+          alt="Site owner avatar"
+          fetchpriority="high"
+        />
       </div>
     </div>
 

@@ -34,7 +34,7 @@ const homepageData =
           description: '记录软件开发、技术实践与生活思考的个人博客作者。',
           jobTitle: '软件开发者',
           url: site.url,
-          image: author.avatar,
+          image: new URL(author.avatar, Astro.site).href,
           sameAs,
         },
         {
