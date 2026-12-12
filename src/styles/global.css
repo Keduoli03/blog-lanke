@@ -9,6 +9,157 @@
 @import './components/artalk.css';
 @import './components/inline-comments.css';
 
+@theme {
+  --container-nav: 42rem;
+  --glass-button-light: 1.055;
+  --glass-button-dark: 1.2;
+  --glass-button-strength: 0.85;
+  --animate-friend-flow: friend-flow 12s ease-in-out infinite;
+  --friend-ripple-delay: -2s;
+  --animate-feed-reveal: feed-reveal 240ms ease-out;
+}
+
+.glass-button-surface[data-glass-ready] > canvas {
+  filter: brightness(var(--glass-button-light));
+  opacity: var(--glass-button-strength);
+}
+
+[data-theme='dark'] .glass-button-surface[data-glass-ready] > canvas {
+  filter: brightness(var(--glass-button-dark));
+  opacity: 1;
+}
+
+@keyframes feed-reveal {
+  from {
+    opacity: 0;
+    border-color: rgb(var(--color-accent) / 0.35);
+  }
+}
+
+.friend-card,
+.friend-update {
+  --glass-tint: color-mix(in srgb, rgb(var(--color-accent)) 6%, rgb(var(--color-bg-primary)));
+  background-color: color-mix(in srgb, var(--glass-tint) 55%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .friend-update[data-appended] {
+    animation: var(--animate-feed-reveal);
+  }
+
+  .friend-shine {
+    @apply pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit];
+  }
+  .friend-shine::before,
+  .friend-shine::after {
+    content: '';
+    @apply absolute inset-0;
+  }
+  .friend-shine::before {
+    background: linear-gradient(
+      115deg,
+      transparent 20%,
+      rgb(var(--color-accent) / 0.1) 44%,
+      rgb(255 255 255 / 0.16) 52%,
+      transparent 75%
+    );
+    animation: var(--animate-friend-flow);
+  }
+  :is(li, .memos-item):nth-of-type(3n + 2) .friend-shine::before {
+    animation-delay: var(--friend-ripple-delay);
+  }
+  :is(li, .memos-item):nth-of-type(3n) .friend-shine::before {
+    animation-delay: calc(var(--friend-ripple-delay) * 2);
+  }
+  .friend-shine::after {
+    @apply opacity-0 transition-opacity;
+    background: radial-gradient(
+      ellipse at var(--shine-x, 50%) var(--shine-y, 50%),
+      rgb(var(--color-accent) / 0.22),
+      transparent 70%
+    );
+  }
+  :is(.friend-card, .memos-item):is(:hover, :focus-within) .friend-shine::after {
+    opacity: 1;
+  }
+}
+
+@keyframes friend-flow {
+  0%,
+  55% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+[data-header-pill] {
+  --nav-accent: rgb(var(--color-accent));
+  --nav-surface: rgb(var(--color-bg-primary));
+  --nav-ink: color-mix(in srgb, var(--nav-accent) 50%, var(--color-black));
+  --glass-tint: color-mix(in srgb, var(--nav-accent) 8%, var(--nav-surface));
+  --nav-shadow: rgb(var(--color-accent) / 0.12);
+  background-color: color-mix(in srgb, var(--glass-tint) 32%, transparent);
+}
+
+[data-theme='dark'] [data-header-pill] {
+  --glass-tint: color-mix(in srgb, var(--nav-accent) 6%, var(--nav-surface));
+  --nav-ink: color-mix(in srgb, var(--nav-accent) 68%, var(--color-white));
+  --nav-shadow: rgb(var(--color-accent) / 0.09);
+}
+
+[data-header-accessible-menu] [data-header-pill] {
+  --glass-tint: color-mix(in srgb, var(--nav-accent) 14%, var(--nav-surface));
+  background-color: color-mix(in srgb, var(--glass-tint) 90%, transparent);
+  box-shadow: var(--shadow-md);
+}
+
+[data-header-accessible-menu] [data-header-pill]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 1px 1px rgb(var(--color-bg-primary) / 0.8),
+    0 0 0 1px rgb(var(--color-accent) / 0.18);
+}
+
+[data-navigation-link][aria-current='page'],
+[data-navigation-link]:hover {
+  color: var(--nav-ink);
+}
+
+[data-header-pill] {
+  touch-action: pan-y pinch-zoom;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+[data-navigation-link],
+[data-navigation-link] * {
+  -webkit-user-drag: none;
+}
+
+[data-header-pill][data-dragging] [data-navigation-lens],
+[data-header-pill][data-dragging] [data-navigation-link] + [data-glass-host] {
+  visibility: hidden;
+}
+
+[data-navigation-drag] {
+  background-color: rgb(var(--color-accent) / 0.12);
+  box-shadow: 0 2px 6px var(--nav-shadow);
+}
+
+[data-navigation-lens] {
+  background: radial-gradient(ellipse at 50% 75%, rgb(var(--color-accent) / 0.22), transparent 74%);
+}
+
+[data-navigation-link][aria-current='page'] {
+  font-weight: var(--font-weight-semibold);
+}
+
 @font-face {
   font-family: 'Atkinson';
   src: url('/fonts/atkinson-regular.woff') format('woff');
@@ -44,6 +195,17 @@ html {
 body {
   overflow-x: clip;
   max-width: 100%;
+}
+
+@supports (scrollbar-gutter: stable) {
+  html {
+    scrollbar-gutter: stable;
+  }
+
+  /* The viewport already reserves the scrollbar space when Radix locks scrolling. */
+  html body[data-scroll-locked] {
+    margin-right: 0 !important;
+  }
 }
 
 html.gray {

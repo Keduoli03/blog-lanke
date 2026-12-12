@@ -1,7 +1,10 @@
 ﻿import clsx from 'clsx'
 import { hero } from '@/config.json'
 import { motion } from 'framer-motion'
-import { Icon } from '@iconify/react'
+import type { CSSProperties } from 'react'
+import { StaticIcon } from '@/components/header/StaticIcon'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
+import { glassIconButtonClassName, socialIconClassName } from '@/styles/glass-theme'
 import { riAtLine, riGithubLine, riLinksLine, riMailLine, riTwitterXLine } from '@/icons/ri'
 
 const itemVariants = {
@@ -16,6 +19,8 @@ const itemVariants = {
 }
 
 export function SocialList({ className }: { className?: string }) {
+  if (!hero.socials.length) return null
+
   const iconMap = {
     'icon-github': riGithubLine,
     'icon-x': riTwitterXLine,
@@ -36,20 +41,22 @@ export function SocialList({ className }: { className?: string }) {
       }}
     >
       {hero.socials.map((social) => (
-        <motion.li key={social.name} variants={itemVariants}>
-          <a
-            className="relative size-9 text-white text-xl flex justify-center items-center group"
-            href={social.url}
-            title={social.name}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <span
-              className="absolute inset-0 -z-1 rounded-full group-hover:scale-105 transition"
-              style={{ backgroundColor: social.color }}
-            ></span>
-            <Icon icon={iconMap[social.icon as keyof typeof iconMap] ?? riLinksLine} />
-          </a>
+        <motion.li key={social.name} variants={itemVariants} className="flex">
+          <GlassButton asChild material="tinted" size="md" className={glassIconButtonClassName}>
+            <a
+              href={social.url}
+              title={social.name}
+              aria-label={social.name}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ '--social-color': social.color } as CSSProperties}
+            >
+              <StaticIcon
+                className={socialIconClassName}
+                icon={iconMap[social.icon as keyof typeof iconMap] ?? riLinksLine}
+              />
+            </a>
+          </GlassButton>
         </motion.li>
       ))}
     </motion.ul>

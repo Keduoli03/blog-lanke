@@ -1,13 +1,7 @@
 ﻿import ColumnQuickMenu from './ColumnQuickMenu'
 import { HoverDropdown } from './HoverDropdown'
+import type { ComponentProps, ReactElement } from 'react'
 
-export default function ColumnHover({ children }: { children: React.ReactNode }) {
-  return (
-    <HoverDropdown
-      trigger={children}
-      panel={<ColumnQuickMenu />}
-      closeDelay={200}
-      panelClassName="min-w-[112px] w-max"
-    />
-  )
+export default function ColumnHover({ children }: { children: ReactElement<ComponentProps<'a'>> }) {
+  return <HoverDropdown trigger={children} panel={<ColumnQuickMenu />} />
 }

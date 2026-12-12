@@ -1,7 +1,7 @@
 ﻿import { author, site, posts } from '@/config.json'
 import { getFormattedDateTime, isSignificantDateUpdate } from '@/utils/date'
 import { AnimatedSignature } from '../AnimatedSignature'
-import { toast } from 'react-toastify'
+import { CopyPostLinkButton } from './CopyPostLinkButton'
 
 function getPostUrl(slug: string) {
   return new URL(slug, site.url).href
@@ -24,21 +24,15 @@ export function PostCopyright({
   const timeLabel = isEdited ? '最后修改时间' : '发布时间'
 
   const displayTimeStr = getFormattedDateTime(displayDate)
-  function handleCopyUrl() {
-    navigator.clipboard.writeText(url)
-    toast.success('已复制文章链接')
-  }
 
   return (
     <section className="text-xs leading-loose text-secondary break-words">
       <p>文章标题：{title}</p>
       <p>文章作者：{author.name}</p>
-      <p className="break-all">
-        <span>文章链接：{url}</span>
-        <span role="button" className="cursor-pointer select-none" onClick={handleCopyUrl}>
-          [复制]
-        </span>
-      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="min-w-0 wrap-anywhere">文章链接：{url}</span>
+        <CopyPostLinkButton url={url} />
+      </div>
       <p>
         {timeLabel}：{displayTimeStr}
       </p>

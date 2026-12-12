@@ -31,25 +31,27 @@
   margin-top: 0.4rem;
 }
 .memos-grid {
-  column-count: 4;
-  column-gap: var(--grid-gap);
-  width: 100%;
-  column-width: var(--card-min-width);
+  @apply grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3;
+}
+.memos-grid > .comment-global {
+  @apply col-span-full min-w-0;
 }
 
 .memos-item {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  padding: 12px 14px;
-  background: var(--color-bg-1);
-  transition: box-shadow 0.2s ease;
-  break-inside: avoid;
-  margin-bottom: var(--grid-gap);
+  @apply relative isolate flex min-w-0 flex-col gap-3 rounded-2xl border border-accent/10 p-4 shadow-sm backdrop-blur-md motion-safe:transition-colors;
+  --glass-tint: color-mix(in srgb, var(--theme-color) 6%, var(--color-bg-1));
+  background-color: color-mix(in srgb, var(--glass-tint) 55%, transparent);
 }
-.memos-item:hover {
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+.memos-item:hover,
+.memos-item:focus-within {
+  @apply border-accent/30;
+}
+.memos-item > .memos-content,
+.memos-item > .memos-footer {
+  @apply relative min-w-0;
+}
+.memos-item .memos-time {
+  @apply whitespace-normal tabular-nums;
 }
 
 .memos-content.prose {
@@ -142,54 +144,9 @@
   color: var(--text-muted);
   white-space: nowrap;
 }
-.memos-comments {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  font-size: 0.75rem !important;
-  color: var(--theme-color);
-  background: var(--tag-bg);
-  border: 1px solid var(--color-border);
-  padding: 4px 8px !important;
-  margin-left: auto !important;
-  border-radius: 8px !important;
-  cursor: pointer;
-  transition: all 0.2s ease !important;
-  box-sizing: border-box !important;
-  white-space: nowrap !important;
-  text-align: center !important;
-  outline: none !important;
-  appearance: none !important;
-}
-.memos-comments .artalk-count {
-  margin-left: 3px !important;
-}
-.memos-comments:hover {
-  background: var(--theme-color);
-  border-color: var(--theme-color);
-  color: #fff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
-}
 .bb-load {
   margin: 1rem 0 2rem;
   column-span: all;
-}
-.button-load {
-  width: 100% !important;
-  font-size: 0.8rem;
-  background: none;
-  border-radius: 10px;
-  border: 1px solid var(--color-border);
-  padding: 10px 30px;
-  letter-spacing: 0.8rem;
-  text-align: center;
-  color: var(--text-muted);
-  cursor: pointer;
-  transition: border-color 0.2s ease;
-}
-.button-load:hover {
-  border-color: var(--color-link);
-  color: var(--color-link);
 }
 .memo-error {
   text-align: center;
@@ -199,19 +156,7 @@
   column-span: all;
 }
 
-@media (max-width: 1024px) {
-  .memos-grid {
-    column-count: 2;
-  }
-}
 @media (max-width: 640px) {
-  .memos-grid {
-    column-count: 1;
-  }
-  .memos-item {
-    padding: 10px 12px;
-    margin-bottom: 12px;
-  }
   .memos-content.prose {
     font-size: 0.86rem !important;
   }
@@ -220,8 +165,7 @@
   .memos-content.prose h3 {
     font-size: 0.9rem !important;
   }
-  .memos-time,
-  .memos-comments {
+  .memos-time {
     font-size: 0.68rem !important;
   }
 }

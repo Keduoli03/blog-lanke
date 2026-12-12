@@ -1,192 +1,137 @@
-import { motion } from 'framer-motion'
+import * as Dialog from '@radix-ui/react-dialog'
+import { useAtomValue } from 'jotai'
+import { useEffect, useRef, useState } from 'react'
+import { GlassSearch, type GlassSearchItem } from '@/components/liquid-glass/glass-search'
 import { useCurrentModal, useModal } from '@/components/ui/modal'
-import { useEffect, useState } from 'react'
-import { useDebounceValue } from '@/hooks/useDebounceValue'
 import { riSearchLine } from '@/icons/ri'
+import { modalStackAtom } from '@/store/modalStack'
+import { HeaderGlassButton } from './HeaderGlassButton'
 import { StaticIcon } from './StaticIcon'
 
-let pagefind: any = null
-async function loadPagefind() {
-  if (import.meta.env.PROD && !pagefind) {
-    const url = '/pagefind/pagefind.js'
-    pagefind = await import(/* @vite-ignore */ url)
-  }
+type Pagefind = {
+  search(query: string): Promise<{
+    results: {
+      data(): Promise<{ url: string; meta: { title?: string }; excerpt: string }>
+    }[]
+  }>
+}
+
+const SEARCH_ID = 'site-search'
+const SEARCH_LIMIT = 20
+let pagefind: Promise<Pagefind> | undefined
+
+function loadPagefind() {
+  const url = '/pagefind/pagefind.js'
+  pagefind ??= import(/* @vite-ignore */ url).catch((error: unknown) => {
+    pagefind = undefined
+    throw error
+  })
+  return pagefind
 }
 
 export function SearchButton() {
   const { present } = useModal()
+  const modals = useAtomValue(modalStackAtom)
 
   const openModal = () => {
-    present({
-      content: <SearchPanel />,
-    })
-  }
-
-  useSearchKeyboardEvents({ onOpen: openModal })
-
-  return (
-    <button
-      className="w-10 h-10 flex items-center justify-center rounded-full cursor-pointer hover:bg-secondary/50 transition-colors text-secondary hover:text-primary"
-      type="button"
-      aria-label="Search"
-      onClick={openModal}
-    >
-      <StaticIcon icon={riSearchLine} className="size-5" />
-    </button>
-  )
-}
-
-function SearchPanel() {
-  const [keyword, setKeyword] = useState('')
-  const [isLoading, setIsLoading] = useState(false)
-  const [results, setResults] = useState<any[]>([])
-  const debouncedKeyword = useDebounceValue(keyword, 350)
-
-  const { dismiss } = useCurrentModal()
-
-  async function search(value: string) {
-    if (!value) {
-      setResults([])
-      return
+    if (!modals.some(({ id }) => id === SEARCH_ID)) {
+      present({ id: SEARCH_ID, content: <SearchPanel /> })
     }
-    setIsLoading(true)
-    await loadPagefind()
-    if (pagefind) {
-      const res = await pagefind.search(value)
-      const nextResults = await Promise.all(res.results.map((r: any) => r.data()))
-      setResults(nextResults)
-    }
-    setIsLoading(false)
   }
 
-  useEffect(() => {
-    search(debouncedKeyword)
-  }, [debouncedKeyword])
-
-  let resultList = null
-  if (import.meta.env.DEV) {
-    resultList = (
-      <div className="h-full flex items-center justify-center">
-        <div className="flex gap-2">
-          <svg xmlns="http://www.w3.org/2000/svg" width="2em" viewBox="0 0 24 24">
-            <path
-              fill="currentColor"
-              d="M4 20v-6a8 8 0 1 1 16 0v6h1v2H3v-2zm2 0h12v-6a6 6 0 0 0-12 0zm5-18h2v3h-2zm8.778 2.808l1.414 1.414l-2.12 2.121l-1.415-1.414zM2.808 6.222l1.414-1.414l2.121 2.12L4.93 8.344zM7 14a5 5 0 0 1 5-5v2a3 3 0 0 0-3 3z"
-            />
-          </svg>
-          <div>
-            <div className="font-semibold mb-1">抱歉</div>
-            <div className="text-sm">该功能基于 pagefind，请在构建后再次尝试。</div>
-          </div>
-        </div>
-      </div>
-    )
-  } else if (isLoading) {
-    resultList = (
-      <div className="h-full flex items-center justify-center">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="2em"
-          viewBox="0 0 24 24"
-          className="animate-spin motion-reduce:animate-none"
-        >
-          <path
-            fill="currentColor"
-            d="M12 2a1 1 0 0 1 1 1v3a1 1 0 1 1-2 0V3a1 1 0 0 1 1-1m0 15a1 1 0 0 1 1 1v3a1 1 0 1 1-2 0v-3a1 1 0 0 1 1-1m8.66-10a1 1 0 0 1-.366 1.366l-2.598 1.5a1 1 0 1 1-1-1.732l2.598-1.5A1 1 0 0 1 20.66 7M7.67 14.5a1 1 0 0 1-.367 1.366l-2.598 1.5a1 1 0 1 1-1-1.732l2.598-1.5a1 1 0 0 1 1.366.366M20.66 17a1 1 0 0 1-1.366.366l-2.598-1.5a1 1 0 0 1 1-1.732l2.598 1.5A1 1 0 0 1 20.66 17M7.67 9.5a1 1 0 0 1-1.367.366l-2.598-1.5a1 1 0 1 1 1-1.732l2.598 1.5A1 1 0 0 1 7.67 9.5"
-          />
-        </svg>
-      </div>
-    )
-  } else if (keyword.length === 0) {
-    resultList = (
-      <div className="h-full flex items-center justify-center">
-        <svg xmlns="http://www.w3.org/2000/svg" width="2em" viewBox="0 0 24 24">
-          <path
-            fill="currentColor"
-            d="m18.031 16.617l4.283 4.282l-1.415 1.415l-4.282-4.283A8.96 8.96 0 0 1 11 20c-4.968 0-9-4.032-9-9s4.032-9 9-9s9 4.032 9 9a8.96 8.96 0 0 1-1.969 5.617m-2.006-.742A6.98 6.98 0 0 0 18 11c0-3.867-3.133-7-7-7s-7 3.133-7 7s3.133 7 7 7a6.98 6.98 0 0 0 4.875-1.975z"
-          />
-        </svg>
-      </div>
-    )
-  } else if (results.length === 0) {
-    resultList = (
-      <div className="h-full flex items-center justify-center">
-        <div className="flex flex-col items-center gap-2">
-          <svg xmlns="http://www.w3.org/2000/svg" width="2em" viewBox="0 0 24 24">
-            <path
-              fill="currentColor"
-              d="M11 11v2l-5.327 6H11v2H3v-2l5.326-6H3v-2zm10-8v2l-5.327 6H21v2h-8v-2l5.326-6H13V3z"
-            />
-          </svg>
-          <div>无内容</div>
-        </div>
-      </div>
-    )
-  } else {
-    resultList = (
-      <>
-        <div className="text-sm px-3 mb-2">找到以下 {results.length} 条结果</div>
-        {results.map((item) => {
-          return (
-            <a
-              href={item.url}
-              key={item.url}
-              className="hover:bg-accent/10 rounded block px-3 py-2"
-              onClick={dismiss}
-            >
-              <div className="font-semibold">{item.meta.title}</div>
-              <p className="text-sm" dangerouslySetInnerHTML={{ __html: item.excerpt }}></p>
-            </a>
-          )
-        })}
-      </>
-    )
-  }
-
-  return (
-    <motion.div
-      className="bg-primary rounded-lg w-[90vw] h-[80vh] max-w-[680px] max-h-[480px] border border-primary flex flex-col"
-      initial={{ y: 20, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      exit={{ y: 20, opacity: 0 }}
-    >
-      <input
-        className="px-4 py-3 outline-none bg-transparent border-b border-primary"
-        type="text"
-        placeholder="Search..."
-        maxLength={64}
-        value={keyword}
-        onChange={(e) => setKeyword(e.target.value)}
-      />
-      <div className="px-4 py-3 overflow-y-auto grow">{resultList}</div>
-      <div className="px-3 py-2 flex justify-end">
-        <a
-          href="https://pagefind.app/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center "
-        >
-          <span className="mr-2 text-xs">Search by</span>
-          <span className="font-semibold">pagefind</span>
-        </a>
-      </div>
-    </motion.div>
-  )
-}
-
-function useSearchKeyboardEvents({ onOpen }: { onOpen: () => void }) {
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)) {
         event.preventDefault()
-        onOpen()
+        if (!event.repeat) openModal()
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [openModal])
 
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown)
+  return (
+    <HeaderGlassButton
+      aria-label="Search"
+      aria-haspopup="dialog"
+      aria-keyshortcuts="Control+K Meta+K"
+      icon={<StaticIcon icon={riSearchLine} />}
+      onClick={openModal}
+    />
+  )
+}
+
+function SearchPanel() {
+  const [failed, setFailed] = useState(false)
+  const link = useRef<HTMLAnchorElement>(null)
+  const { dismiss } = useCurrentModal()
+
+  async function search(query: string, signal: AbortSignal): Promise<GlassSearchItem[]> {
+    if (!query.trim() || import.meta.env.DEV) return []
+
+    try {
+      const index = await loadPagefind()
+      signal.throwIfAborted()
+      const { results } = await index.search(query.trim())
+      signal.throwIfAborted()
+
+      const matches = await Promise.all(results.slice(0, SEARCH_LIMIT).map((entry) => entry.data()))
+      signal.throwIfAborted()
+      const excerpt = document.createElement('template')
+      return matches.map(({ url, meta, excerpt: html }) => {
+        excerpt.innerHTML = html
+        return {
+          value: url,
+          label: meta.title || url,
+          description: excerpt.content.textContent?.trim(),
+        }
+      })
+    } catch {
+      if (!signal.aborted) setFailed(true)
+      return []
     }
-  }, [onOpen])
+  }
+
+  function openResult(item: GlassSearchItem) {
+    const target = link.current
+    if (!target) return
+    target.href = item.value
+    target.click()
+    dismiss()
+  }
+
+  const empty = import.meta.env.DEV
+    ? '请在构建预览中使用搜索。'
+    : failed
+      ? '搜索暂时不可用，请修改关键词重试。'
+      : '没有找到相关文章。'
+
+  return (
+    <div className="mx-4 mt-12 w-full max-w-md self-start sm:mt-24">
+      <Dialog.Title className="sr-only">站内搜索</Dialog.Title>
+      <Dialog.Description className="sr-only">
+        输入关键词，使用方向键浏览结果，按回车打开文章。
+      </Dialog.Description>
+      <GlassSearch
+        arrive
+        label="搜索文章"
+        placeholder="搜索文章…"
+        className="w-full! max-sm:[&_[data-glass-item]>span:first-child]:hidden max-sm:[&_[data-glass-item]>span:last-child]:hidden max-sm:[&_[data-glass-item]>span:nth-child(2)>span:first-child]:line-clamp-2 max-sm:[&_[data-glass-item]>span:nth-child(2)>span:first-child]:whitespace-normal max-sm:[&_[data-glass-item]>span:nth-child(2)>span:first-child]:wrap-anywhere"
+        empty={empty}
+        limit={SEARCH_LIMIT}
+        onQueryChange={() => setFailed(false)}
+        onAction={openResult}
+        layers={[
+          {
+            value: 'articles',
+            label: '文章',
+            icon: <StaticIcon icon={riSearchLine} />,
+            search,
+          },
+        ]}
+      />
+      <a ref={link} hidden aria-hidden="true" />
+    </div>
+  )
 }

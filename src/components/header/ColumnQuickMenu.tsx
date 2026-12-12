@@ -1,46 +1,47 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { hoverDropdownLinkClassName } from './HoverDropdown'
 
 type ColumnMeta = { slug: string; title: string; count: number }
 
 export default function ColumnQuickMenu() {
   const [cols, setCols] = useState<ColumnMeta[] | null>(null)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    let aborted = false
-    fetch('/columns.json')
-      .then((r) => r.json())
-      .then((d) => {
-        if (!aborted) setCols(d)
+    const controller = new AbortController()
+    fetch('/columns.json', { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error('Unable to load columns')
+        return response.json() as Promise<ColumnMeta[]>
+      })
+      .then((columns) => {
+        if (!controller.signal.aborted) setCols(columns)
       })
       .catch(() => {
-        if (!aborted) setCols([])
+        if (!controller.signal.aborted) setFailed(true)
       })
 
-    return () => {
-      aborted = true
-    }
+    return () => controller.abort()
   }, [])
 
+  if (failed || cols === null || cols.length === 0) {
+    const message = failed ? '专栏加载失败' : cols === null ? '加载中…' : '暂无专栏'
+    return (
+      <p role="status" className="px-3 py-2 text-secondary">
+        {message}
+      </p>
+    )
+  }
+
   return (
-    <div className="w-full rounded-lg bg-gradient-to-b from-zinc-50/80 to-white/90 shadow-lg shadow-zinc-800/5 ring-1 ring-zinc-900/5 backdrop-blur-md dark:from-zinc-900/80 dark:to-zinc-800/90 dark:ring-zinc-100/10">
-      <ul className="py-1 text-sm">
-        {cols === null ? (
-          <li className="px-3 py-2 text-secondary">加载中...</li>
-        ) : cols.length === 0 ? (
-          <li className="px-3 py-2 text-secondary">暂无专栏</li>
-        ) : (
-          cols.map((c) => (
-            <li key={c.slug}>
-              <a
-                className="block whitespace-nowrap px-3 py-1.5 text-center hover:text-accent hover:bg-secondary/60 rounded"
-                href={`/columns/${c.slug}`}
-              >
-                {c.title}
-              </a>
-            </li>
-          ))
-        )}
-      </ul>
-    </div>
+    <ul>
+      {cols.map(({ slug, title }) => (
+        <li key={slug}>
+          <a className={hoverDropdownLinkClassName} href={`/columns/${slug}`}>
+            {title}
+          </a>
+        </li>
+      ))}
+    </ul>
   )
 }

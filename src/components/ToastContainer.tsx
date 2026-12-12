@@ -1,33 +1,17 @@
-import { ToastContainer as ReactToastContainer } from 'react-toastify'
-import 'react-toastify/dist/ReactToastify.css'
-import { Icon } from '@iconify/react'
-import { riCloseLine } from '@/icons/ri'
+import { GlassToaster } from '@/components/liquid-glass/glass-toast'
+import { copyToast } from '@/styles/glass-theme'
 
 export function ToastContainer() {
   return (
-    <ReactToastContainer
-      position="bottom-right"
-      autoClose={3000}
-      hideProgressBar
-      closeButton={CloseButton}
-      toastClassName="!bg-primary !text-primary text-sm border border-primary"
+    <GlassToaster
+      aria-label="操作提示"
+      side="top"
+      align="center"
+      offset={copyToast.offset}
+      gather={false}
+      tint={copyToast.tint}
+      labels={{ less: '收起', clear: '清空' }}
+      className="w-[min(16rem,calc(100vw-var(--spacing)*8))]!"
     />
-  )
-}
-
-function CloseButton({
-  closeToast,
-}: {
-  closeToast: (event: React.MouseEvent<HTMLElement>) => void
-}) {
-  return (
-    <button
-      type="button"
-      aria-label="Close Toast"
-      className="text-lg opacity-50 hover:opacity-100"
-      onClick={closeToast}
-    >
-      <Icon icon={riCloseLine} />
-    </button>
   )
 }

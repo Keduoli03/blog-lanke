@@ -24,11 +24,11 @@ export function Header({
     <header
       data-site-header
       data-header-has-meta={hasInitialMeta ? 'true' : 'false'}
-      className="fixed top-0 inset-x-0 h-[64px] z-10 overflow-visible"
+      className="fixed top-0 inset-x-0 h-[64px] min-h-12 z-10 overflow-visible"
     >
       <BluredBackground />
       <HeadGradient />
-      <div className="max-w-[1100px] h-full px-4 mx-auto flex items-center justify-between relative">
+      <div className="max-w-[1100px] h-full px-4 mx-auto flex items-center justify-between relative @container/header">
         <div className="relative z-[300] flex items-center justify-start flex-1 min-w-0 pointer-events-none">
           <AnimatedLogo />
         </div>
@@ -41,10 +41,10 @@ export function Header({
             className="pointer-events-auto flex items-center gap-2 transition-colors duration-300"
           >
             <SearchButton />
-            <div className="md:hidden">
+            <div className="md:hidden @max-nav/header:flex!">
               <HeaderDrawer />
             </div>
-            <div className="hidden md:flex">
+            <div className="hidden md:flex @max-nav/header:hidden!">
               <SocialLinks />
             </div>
           </div>

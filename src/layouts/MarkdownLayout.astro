@@ -172,6 +172,8 @@ const articleSchema = {
     initLivecodesOnDemand()
   </script>
   <script>
+    import { getMarkdownAnchorOffset } from '@/utils/markdown-anchor'
+
     function syncHeadingAnchors() {
       document.querySelectorAll<HTMLElement>('.markdown .heading[id]').forEach((heading) => {
         const anchor = heading.querySelector<HTMLAnchorElement>(':scope > .heading-anchor')
@@ -248,13 +250,10 @@ const articleSchema = {
       const heading = document.getElementById(decodeURIComponent(hash.slice(1)))
       if (!heading) return
 
-      const fixedNavigationBottom = Array.from(
-        document.querySelectorAll<HTMLElement>('[data-site-header], [data-header-pill]'),
-      ).reduce((bottom, element) => Math.max(bottom, element.getBoundingClientRect().bottom), 64)
-      const top = Math.max(
-        0,
-        heading.getBoundingClientRect().top + window.scrollY - fixedNavigationBottom - 32,
+      const offset = getMarkdownAnchorOffset(
+        document.querySelectorAll('[data-site-header], [data-header-pill]'),
       )
+      const top = Math.max(0, heading.getBoundingClientRect().top + window.scrollY - offset)
       window.scrollTo({ top, behavior })
     }
 

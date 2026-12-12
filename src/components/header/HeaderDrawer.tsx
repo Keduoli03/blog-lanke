@@ -1,8 +1,10 @@
 import { menus } from '@/config.json'
-import { createContext, useContext, useState, forwardRef } from 'react'
+import { createContext, useContext, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { motion, AnimatePresence, type Variants } from 'framer-motion'
 import { Icon } from '@iconify/react'
+import { GlassLayer } from '@/components/liquid-glass/glass-layer'
+import { drawerGlass } from '@/styles/glass-theme'
 import {
   riArchiveLine,
   riChat1Line,
@@ -14,6 +16,8 @@ import {
   riMenuLine,
   riPantoneLine,
 } from '@/icons/ri'
+import { HeaderGlassButton } from './HeaderGlassButton'
+import { StaticIcon } from './StaticIcon'
 
 const contentVariants: Variants = {
   hidden: {
@@ -53,7 +57,7 @@ export function HeaderDrawer({ zIndex = 999 }: { zIndex?: number }) {
   return (
     <Dialog.Root open={isOpen} onOpenChange={setIsOpen}>
       <Dialog.Trigger asChild>
-        <TriggerButton />
+        <HeaderGlassButton aria-label="打开菜单" icon={<StaticIcon icon={riMenuLine} />} />
       </Dialog.Trigger>
 
       <AnimatePresence>
@@ -69,15 +73,18 @@ export function HeaderDrawer({ zIndex = 999 }: { zIndex?: number }) {
               ></motion.div>
             </Dialog.Overlay>
 
-            <Dialog.Content asChild>
+            <Dialog.Content asChild aria-describedby={undefined}>
               <motion.div
-                className="fixed right-0 inset-y-0 h-full bg-primary rounded-l-lg p-4 flex flex-col justify-center w-[140px] max-w-[80%] data-[state=closed]:pointer-events-none"
+                data-glass-host=""
+                className="fixed inset-y-0 right-0 flex w-48 max-w-4/5 flex-col justify-center rounded-l-2xl border-l border-primary bg-primary/75 p-4 text-primary backdrop-blur-md [--glass-tint:rgb(var(--color-bg-primary))] data-[state=closed]:pointer-events-none"
                 style={{ zIndex: contentZIndex }}
                 variants={contentVariants}
                 initial="hidden"
                 animate="visible"
                 exit="hidden"
               >
+                <GlassLayer swell={false} {...drawerGlass} />
+                <Dialog.Title className="sr-only">站点导航</Dialog.Title>
                 <DrawerContext.Provider
                   value={{
                     dismiss() {
@@ -96,20 +103,6 @@ export function HeaderDrawer({ zIndex = 999 }: { zIndex?: number }) {
   )
 }
 
-const TriggerButton = forwardRef<HTMLButtonElement>((props, ref) => {
-  return (
-    <button
-      ref={ref}
-      className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-secondary/50 transition-colors text-secondary hover:text-primary"
-      type="button"
-      aria-label="Open menu"
-      {...props}
-    >
-      <Icon icon={riMenuLine} className="text-xl" />
-    </button>
-  )
-})
-
 function DrawerContentImpl() {
   const { dismiss } = useContext(DrawerContext)
   const menuIconMap = {
@@ -123,15 +116,20 @@ function DrawerContentImpl() {
   }
 
   return (
-    <ul className="mt-8 pb-8 overflow-y-auto overflow-x-hidden min-h-0 flex flex-col">
+    <ul className="relative my-8 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain">
       {menus.map((menu) => (
         <motion.li key={menu.name} variants={menuItemVariants}>
-          <a className="inline-flex items-center p-2 space-x-3" href={menu.link} onClick={dismiss}>
+          <a
+            className="flex min-h-11 items-center gap-3 rounded-lg p-2 hover:bg-accent/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current"
+            href={menu.link}
+            onClick={dismiss}
+          >
             <Icon
               icon={menuIconMap[menu.icon as keyof typeof menuIconMap] ?? riLinksLine}
-              className="text-[1em] leading-none"
+              aria-hidden="true"
+              className="shrink-0 leading-none"
             />
-            <span>{menu.name}</span>
+            <span className="min-w-0 wrap-anywhere">{menu.name}</span>
           </a>
         </motion.li>
       ))}

@@ -1,47 +1,34 @@
 ﻿import { themeAtom } from '@/store/theme'
 import { useAtom } from 'jotai'
+import { useEffect, useState } from 'react'
 import { Icon } from '@iconify/react'
 import { riComputerLine, riMoonLine, riSunLine } from '@/icons/ri'
+import { GlassTabs } from '@/components/liquid-glass/glass-tabs'
+
+const modes = [
+  { value: 'light', 'aria-label': '浅色', icon: riSunLine },
+  { value: 'system', 'aria-label': '跟随系统', icon: riComputerLine },
+  { value: 'dark', 'aria-label': '深色', icon: riMoonLine },
+] as const
+const options = modes.map(({ icon, ...mode }) => ({
+  ...mode,
+  label: '',
+  icon: <Icon icon={icon} aria-hidden="true" />,
+}))
 
 export function ThemeSwitch() {
   const [theme, setTheme] = useAtom(themeAtom)
+  const [mounted, setMounted] = useState(false)
 
-  const left = { light: 4, system: 36, dark: 68 }[theme]
+  useEffect(() => setMounted(true), [])
 
   return (
-    <div className="relative inline-block">
-      <div
-        className="absolute -z-1 top-1 size-[32px] rounded-full bg-primary transition-transform shadow"
-        style={{
-          transform: `translateX(${left}px)`,
-        }}
-      ></div>
-      <div className="p-[3px] flex rounded-full border border-primary" role="radiogroup">
-        <button
-          className="size-[32px] flex items-center justify-center"
-          type="button"
-          aria-label="Switch to light theme"
-          onClick={() => setTheme('light')}
-        >
-          <Icon icon={riSunLine} />
-        </button>
-        <button
-          className="size-[32px] flex items-center justify-center"
-          type="button"
-          aria-label="Switch to system theme"
-          onClick={() => setTheme('system')}
-        >
-          <Icon icon={riComputerLine} />
-        </button>
-        <button
-          className="size-[32px] flex items-center justify-center"
-          type="button"
-          aria-label="Switch to dark theme"
-          onClick={() => setTheme('dark')}
-        >
-          <Icon icon={riMoonLine} />
-        </button>
-      </div>
-    </div>
+    <GlassTabs
+      aria-label="外观主题"
+      options={options}
+      value={mounted ? theme : null}
+      onValueChange={setTheme}
+      highlightClassName="bg-primary dark:bg-[rgb(var(--color-border-primary))]"
+    />
   )
 }

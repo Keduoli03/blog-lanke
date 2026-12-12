@@ -13,14 +13,10 @@ describe('BackToTopFAB', () => {
     expect(source).toContain("path === '/friends'")
   })
 
-  it('centers the icons in both circular action buttons', () => {
-    const buttonClasses = [...source.matchAll(/<button[\s\S]*?className="([^"]+)"/g)].map(
-      ([, className]) => className.split(/\s+/),
-    )
-
-    expect(buttonClasses).toHaveLength(1)
-    expect(buttonClasses[0]).toEqual(
-      expect.arrayContaining(['flex', 'items-center', 'justify-center']),
-    )
+  it('shares the glass icon sizing and preserves the action hooks', () => {
+    expect(source).toContain('<GlassButton')
+    expect(source).toContain('className={glassIconButtonClassName}')
+    expect(source).toContain('data-back-to-top-action={dataAction}')
+    expect(source).toContain('hasComments &&')
   })
 })

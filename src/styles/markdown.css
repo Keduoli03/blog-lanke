@@ -207,7 +207,8 @@
 
 /* 鑴氭敞鎮诞鎻愮ず锟?*/
 .footnote-tooltip {
-  @apply fixed z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-3 rounded-lg shadow-xl text-sm max-w-xs pointer-events-none opacity-0 transition-opacity duration-200 text-gray-700 dark:text-gray-200;
+  @apply fixed z-50 p-3 rounded-2xl text-sm max-w-xs pointer-events-none opacity-0 motion-safe:transition-opacity text-primary wrap-anywhere;
+  max-width: min(var(--container-xs), calc(100vw - var(--spacing) * 6));
   /* 纭繚鎻愮ず妗嗗湪鏈€涓婂眰 */
   z-index: 9999;
 }

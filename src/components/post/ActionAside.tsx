@@ -1,150 +1,83 @@
-import { sponsor, site } from '@/config.json'
+import { site } from '@/config.json'
 import { motion } from 'framer-motion'
-import * as QR from 'qrcode.react'
-import { useAtomValue } from 'jotai'
-import { metaSlugAtom, metaTitleAtom } from '@/store/metaInfo'
-import clsx from 'clsx'
-import { toast } from 'react-toastify'
+import { QRCodeSVG } from 'qrcode.react'
+import * as Dialog from '@radix-ui/react-dialog'
 import { useModal } from '@/components/ui/modal'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
+import { GlassLayer } from '@/components/liquid-glass/glass-layer'
+import { StaticIcon } from '@/components/header/StaticIcon'
+import { riShareForwardLine } from '@/icons/ri'
+import {
+  glassIconButtonClassName,
+  glassButtonSurfaceClassName,
+  sharePanelGlass,
+} from '@/styles/glass-theme'
+import { CopyPostLinkButton } from './CopyPostLinkButton'
 
-interface ShareData {
-  url: string
-  text: string
-}
-
-const shareList = [
-  {
-    name: 'Twitter',
-    icon: 'icon-x',
-    onClick: (data: ShareData) => {
-      window.open(
-        `https://twitter.com/intent/tweet?url=${encodeURIComponent(data.url)}&text=${encodeURIComponent(data.text)}&via=${encodeURIComponent(site.title)}`,
-      )
-    },
-  },
-  {
-    name: '复制链接',
-    icon: 'icon-link',
-    onClick: (data: ShareData) => {
-      navigator.clipboard.writeText(data.url)
-      toast.success('已复制到剪贴板')
-    },
-  },
-]
-
-export function ActionAside() {
-  return (
-    <div
-      className="absolute left-0 bottom-0 flex flex-col gap-4"
-      style={{
-        transform: 'translateY(calc(100% + 24px))',
-      }}
-    >
-      <ShareButton />
-      <DonateButton />
-    </div>
-  )
-}
-
-function ShareButton() {
-  const postSlug = useAtomValue(metaSlugAtom)
-  const postTitle = useAtomValue(metaTitleAtom)
+export function ActionAside({ slug, title }: { slug: string; title: string }) {
   const { present } = useModal()
-
-  const url = new URL(postSlug, site.url).href
-  const text = `嘿，我发现了一片宝藏文章「${postTitle}」哩，快来看看吧！`
-
-  const openModal = () => {
-    present({
-      content: <ShareModal url={url} text={text} />,
-    })
-  }
+  const url = new URL(slug, site.url).href
 
   return (
-    <button
-      type="button"
+    <GlassButton
       aria-label="Share this post"
-      className="size-6 text-xl leading-none hover:text-accent"
-      onClick={() => openModal()}
-    >
-      <i className="iconfont icon-share"></i>
-    </button>
+      aria-haspopup="dialog"
+      material="tinted"
+      className={glassIconButtonClassName}
+      icon={<StaticIcon icon={riShareForwardLine} />}
+      onClick={() => {
+        present({ content: <ShareModal url={url} title={title} /> })
+      }}
+    />
   )
 }
 
-function ShareModal({ url, text }: { url: string; text: string }) {
+function ShareModal({ url, title }: { url: string; title: string }) {
+  const xQuery = new URLSearchParams({ url, text: title, via: site.title })
+  const qqQuery = new URLSearchParams({ url, title })
+
   return (
     <motion.div
-      className="bg-primary rounded-lg p-2 min-w-[420px] border border-primary flex flex-col"
-      initial={{ opacity: 0, scale: 0.8 }}
+      data-glass-host=""
+      className="mx-4 w-full max-w-sm rounded-3xl border border-primary bg-primary/85 text-primary backdrop-blur-md [--glass-tint:rgb(var(--color-bg-primary))]"
+      initial={{ opacity: 0, scale: 0.96 }}
       animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.8 }}
+      exit={{ opacity: 0, scale: 0.96 }}
     >
-      <h2 className="px-3 py-1 font-bold">分享此内容</h2>
-      <hr className="my-2 border-primary" />
-      <div className="px-3 py-2 grid grid-cols-[180px_auto] gap-3">
-        <QR.QRCodeSVG value={url} size={180} />
-        <div className="flex flex-col gap-2">
-          <div className="text-sm">分享到...</div>
-          <ul className="flex flex-col gap-2">
-            {shareList.map((item) => (
-              <li
-                className="px-2 py-1 flex gap-2 cursor-pointer rounded-md hover:bg-secondary"
-                key={item.name}
-                onClick={() => item.onClick({ url, text })}
-                role="button"
-                aria-label={`Share to ${item.name}`}
-              >
-                <i className={clsx('iconfont text-accent', item.icon)}></i>
-                <span>{item.name}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </motion.div>
-  )
-}
-
-function DonateButton() {
-  const { present } = useModal()
-
-  const openDonate = () => {
-    present({
-      content: <DonateContent />,
-    })
-  }
-
-  return (
-    <button
-      type="button"
-      aria-label="Donate to author"
-      className="size-6 text-xl leading-none hover:text-accent"
-      onClick={() => openDonate()}
-    >
-      <i className="iconfont icon-user-heart"></i>
-    </button>
-  )
-}
-
-function DonateContent() {
-  return (
-    <motion.div
-      initial={{ y: 20, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      exit={{ y: 20, opacity: 0 }}
-    >
-      <h2 className="text-center mb-5">感谢您的支持，这将成为我前进的最大动力。</h2>
-      <div className="flex flex-wrap gap-4 justify-center">
-        <img
-          className="object-cover"
-          width={300}
-          height={300}
-          src={sponsor.wechat}
-          alt="微信赞赏码"
-          loading="lazy"
-          decoding="async"
+      <GlassLayer swell={false} {...sharePanelGlass} />
+      <div className="relative grid max-h-[calc(100dvh-var(--spacing)*8)] justify-items-center gap-4 overflow-x-hidden overflow-y-auto overscroll-contain rounded-[inherit] px-4 pt-4 pb-10 text-center sm:px-6 sm:pt-6">
+        <Dialog.Title className="text-lg font-bold">分享文章</Dialog.Title>
+        <QRCodeSVG
+          value={url}
+          size={144}
+          marginSize={4}
+          title="微信扫一扫打开文章"
+          className="h-auto max-w-full rounded-lg"
         />
+        <Dialog.Description className="text-sm">
+          微信扫码打开文章，再转发给好友。
+        </Dialog.Description>
+        <div className="flex min-w-0 flex-wrap justify-center gap-2">
+          <GlassButton asChild material="tinted" size="sm" className={glassButtonSurfaceClassName}>
+            <a
+              href={`https://connect.qq.com/widget/shareqq/index.html?${qqQuery}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              分享到 QQ
+            </a>
+          </GlassButton>
+          <GlassButton asChild material="tinted" size="sm" className={glassButtonSurfaceClassName}>
+            <a
+              href={`https://twitter.com/intent/tweet?${xQuery}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              分享到 X
+            </a>
+          </GlassButton>
+          <CopyPostLinkButton url={url} />
+        </div>
       </div>
     </motion.div>
   )

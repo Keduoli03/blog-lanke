@@ -9,3 +9,8 @@ html.is-animating .swup-transition-fade {
   opacity: 0;
   transform: translateY(8px);
 }
+
+html.is-changing .swup-transition-fade:has([data-column-toc]) {
+  transform: none;
+  transition-property: opacity;
+}

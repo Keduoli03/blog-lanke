@@ -3,31 +3,29 @@
   z-index: 110;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  min-width: 11rem;
-  max-width: 15rem;
-  padding: 0.3rem;
-  border: 1px solid rgb(var(--color-border-primary) / 0.8);
-  border-radius: 0.7rem;
-  background: rgb(var(--color-bg-primary) / 0.86);
+  width: min(var(--container-3xs), calc(100vw - var(--spacing) * 4));
+  max-height: calc(100dvh - var(--spacing) * 4);
   color: rgb(var(--color-text-primary));
   font-size: 0.8125rem;
   line-height: 1.4;
-  box-shadow:
-    0 1px 2px rgb(0 0 0 / 0.06),
-    0 10px 28px -6px rgb(0 0 0 / 0.16);
-  backdrop-filter: blur(20px) saturate(1.4);
   user-select: none;
+}
+
+.inline-comment-menu,
+.inline-comment-panel,
+.footnote-tooltip {
+  @apply border border-primary bg-primary/85 shadow-lg backdrop-blur-xl dark:bg-secondary/90;
 }
 
 .inline-comment-menu-item {
   display: flex;
   width: 100%;
-  min-height: 1.95rem;
+  min-height: calc(var(--spacing) * 10);
   align-items: center;
   gap: 0.6rem;
   padding: 0.25rem 0.55rem;
   border: 0;
-  border-radius: 0.45rem;
+  border-radius: var(--radius-xl);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -98,10 +96,8 @@
   place-items: center;
   margin-inline: 0.12em 0.08em;
   padding: 0 0.4em;
-  border: 0;
-  border-radius: 999px;
-  background: rgb(var(--color-accent) / 0.14);
-  color: rgb(var(--color-accent));
+  @apply rounded-full border border-accent/25 bg-accent/10 shadow-sm backdrop-blur-sm;
+  color: color-mix(in srgb, rgb(var(--color-accent)) 50%, rgb(var(--color-text-primary)));
   font:
     700 0.72em/1 system-ui,
     sans-serif;
@@ -116,9 +112,7 @@
 
 .inline-comment-badge:hover,
 .inline-comment-badge:focus-visible {
-  background: rgb(var(--color-accent));
-  color: rgb(var(--color-bg-primary));
-  outline: none;
+  @apply bg-accent/20 text-primary outline-accent;
 }
 
 .inline-comment-located {
@@ -127,8 +121,9 @@
 
 .inline-comment-overlay {
   position: fixed;
-  z-index: 100;
+  z-index: 110;
   inset: 0;
+  overflow: clip;
 }
 
 html.inline-comments-open,
@@ -160,12 +155,7 @@ html.inline-comments-open [data-header-accessible-menu] {
   display: flex;
   width: min(38rem, 94vw);
   flex-direction: column;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border-left: 1px solid rgb(var(--color-border-primary));
-  background: rgb(var(--color-bg-primary));
   color: rgb(var(--color-text-primary));
-  box-shadow: -18px 0 48px rgb(0 0 0 / 0.18);
 }
 
 .inline-comment-panel-header {
@@ -193,26 +183,6 @@ html.inline-comments-open [data-header-accessible-menu] {
 .inline-comment-panel-header h2 {
   margin: 0;
   font-size: 1.1rem;
-}
-
-.inline-comment-close {
-  display: grid;
-  width: 2rem;
-  height: 2rem;
-  place-items: center;
-  border: 0;
-  border-radius: 999px;
-  background: rgb(var(--color-bg-secondary));
-  color: rgb(var(--color-text-secondary));
-  font-size: 1.35rem;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.inline-comment-close:hover,
-.inline-comment-close:focus-visible {
-  color: rgb(var(--color-accent));
-  outline: none;
 }
 
 .inline-comment-quote {
@@ -282,15 +252,6 @@ html[data-theme] .inline-comment-thread-artalk .atk-actions {
   font-size: 0.78rem;
 }
 
-.inline-comment-retry {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: rgb(var(--color-accent));
-  font-size: 0.82rem;
-  cursor: pointer;
-}
-
 .inline-comment-composer {
   margin-top: auto;
   padding-top: 0.5rem;
@@ -312,7 +273,7 @@ html[data-theme] .inline-comment-thread-artalk .atk-actions {
   .inline-comment-panel {
     inset: auto 0 0;
     width: 100%;
-    max-height: min(86vh, 46rem);
+    max-height: min(86dvh, 46rem);
     border-top: 1px solid rgb(var(--color-border-primary));
     border-left: 0;
     border-radius: 1rem 1rem 0 0;

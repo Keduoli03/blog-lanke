@@ -36,9 +36,12 @@ const icons = {
   riRestartLine: 'restart-line',
   riRocket2Line: 'rocket-2-line',
   riSearchLine: 'search-line',
+  riShareForwardLine: 'share-forward-line',
   riSunLine: 'sun-line',
   riTrainLine: 'train-line',
   riTwitterXLine: 'twitter-x-line',
+  riZoomInLine: 'zoom-in-line',
+  riZoomOutLine: 'zoom-out-line',
 }
 
 function sourceFiles(directory) {

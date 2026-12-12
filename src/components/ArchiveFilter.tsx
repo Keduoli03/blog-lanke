@@ -1,153 +1,182 @@
-import { useEffect, useMemo, useState } from 'react'
-import type { IconifyIcon } from '@iconify/types'
+import { useEffect, useState } from 'react'
 import { riCalendar2Line, riFolder2Line, riPriceTag3Line, riRestartLine } from '@/icons/ri'
 import { StaticIcon } from '@/components/header/StaticIcon'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
+import { GlassLayer } from '@/components/liquid-glass/glass-layer'
+import { glassButtonSurfaceClassName, sharePanelGlass } from '@/styles/glass-theme'
 
 type Props = {
   categories: string[]
   tags: string[]
   years: number[]
-  initialCategory?: string | null
-  initialTags?: string[]
-  initialYear?: number | null
 }
 
-const chipBase =
-  'px-2.5 py-1 rounded-md text-[13px] leading-5 select-none transition-all duration-200'
-const chipOff =
-  'bg-black/[0.04] dark:bg-white/[0.06] text-secondary hover:bg-accent/10 hover:text-accent'
-const chipOn = 'bg-accent text-white shadow-sm shadow-accent/40'
+type Filters = { category: string; tags: string[]; year: string }
+const emptyFilters: Filters = { category: '', tags: [], year: '' }
 
-function SectionTitle({ icon, children }: { icon: IconifyIcon; children: string }) {
-  return (
-    <div className="inline-flex items-center gap-2 font-bold">
-      <StaticIcon icon={icon} className="size-5 text-accent" />
-      <span className="relative">
-        <span className="absolute -z-1 top-[30%] left-0 w-full h-[40%] bg-accent/30 -rotate-3" />
-        {children}
-      </span>
-    </div>
-  )
-}
-
-export default function ArchiveFilter({
-  categories,
-  tags,
-  years,
-  initialCategory = null,
-  initialTags = [],
-  initialYear = null,
-}: Props) {
-  const [category, setCategory] = useState<string | null>(initialCategory)
-  const [selectedTags, setSelectedTags] = useState<string[]>(() => initialTags)
-  const [year, setYear] = useState<number | null>(initialYear)
+export default function ArchiveFilter({ categories, tags, years }: Props) {
+  const [filters, setFilters] = useState<Filters | null>(null)
+  const { category, tags: selectedTags, year } = filters ?? emptyFilters
 
   useEffect(() => {
-    const params = new URLSearchParams()
-    if (category) params.set('category', category)
-    if (selectedTags.length) params.set('tags', selectedTags.join(','))
-    if (year) params.set('year', String(year))
-    const url = `${location.pathname}${params.toString() ? `?${params.toString()}` : ''}`
-    history.replaceState(null, '', url)
-    filterTimeline(category, selectedTags, year)
-  }, [category, selectedTags, year])
+    const params = new URLSearchParams(location.search)
+    const category = params.get('category') ?? ''
+    const year = params.get('year') ?? ''
+    const requestedTags = (params.get('tags') ?? '').split(',')
+    setFilters({
+      category: categories.includes(category) ? category : '',
+      tags: tags.filter((tag) => requestedTags.includes(tag)),
+      year: years.some((option) => String(option) === year) ? year : '',
+    })
+  }, [categories, tags, years])
 
-  const sortedCategories = useMemo(() => [...new Set(categories)].sort(), [categories])
-  const sortedTags = useMemo(() => [...new Set(tags)].sort(), [tags])
-  const sortedYears = useMemo(() => [...new Set(years)].sort((a, b) => b - a), [years])
+  useEffect(() => {
+    if (!filters) return
 
-  const hasFilter = category !== null || selectedTags.length > 0 || year !== null
+    const url = new URL(location.href)
+    for (const [key, value] of [
+      ['category', filters.category],
+      ['tags', filters.tags.join(',')],
+      ['year', filters.year],
+    ]) {
+      if (value) url.searchParams.set(key, value)
+      else url.searchParams.delete(key)
+    }
+    if (url.href !== location.href) history.replaceState(history.state, '', url)
+    filterTimeline(filters)
+  }, [filters])
 
-  function toggleCategory(c: string) {
-    setCategory((prev) => (prev === c ? null : c))
-  }
-  function toggleTag(t: string) {
-    setSelectedTags((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]))
-  }
-  function toggleYear(y: number) {
-    setYear((prev) => (prev === y ? null : y))
-  }
-  function clearAll() {
-    setCategory(null)
-    setSelectedTags([])
-    setYear(null)
-  }
+  const hasFilter = Boolean(category || selectedTags.length || year)
+
+  const groups = [
+    {
+      label: '分类',
+      icon: riFolder2Line,
+      options: [...new Set(categories)].sort(),
+      isSelected: (value: string) => category === value,
+      toggle: (value: string) =>
+        setFilters(
+          (previous) =>
+            previous && {
+              ...previous,
+              category: previous.category === value ? '' : value,
+            },
+        ),
+    },
+    {
+      label: '标签',
+      icon: riPriceTag3Line,
+      prefix: '#',
+      options: [...new Set(tags)].sort(),
+      isSelected: (value: string) => selectedTags.includes(value),
+      toggle: (value: string) =>
+        setFilters(
+          (previous) =>
+            previous && {
+              ...previous,
+              tags: previous.tags.includes(value)
+                ? previous.tags.filter((tag) => tag !== value)
+                : [...previous.tags, value],
+            },
+        ),
+    },
+    {
+      label: '年份',
+      icon: riCalendar2Line,
+      options: [...new Set(years)].sort((a, b) => b - a).map(String),
+      isSelected: (value: string) => year === value,
+      toggle: (value: string) =>
+        setFilters(
+          (previous) =>
+            previous && {
+              ...previous,
+              year: previous.year === value ? '' : value,
+            },
+        ),
+    },
+  ]
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <SectionTitle icon={riFolder2Line}>分类</SectionTitle>
+    <section
+      aria-label="归档筛选"
+      data-glass-host=""
+      className="relative min-w-0 rounded-2xl border border-primary bg-primary/85 text-primary backdrop-blur-md [--glass-tint:rgb(var(--color-bg-primary))]"
+    >
+      <GlassLayer swell={false} {...sharePanelGlass} />
+      <div className="relative grid max-h-[60dvh] gap-4 overflow-x-hidden overflow-y-auto overscroll-y-contain rounded-[inherit] p-4 [scrollbar-width:none]! xl:max-h-[calc(100dvh-var(--spacing)*24)] [&::-webkit-scrollbar]:hidden">
+        {groups
+          .filter(({ options }) => options.length > 0)
+          .map((group) => (
+            <fieldset key={group.label} className="min-w-0">
+              <legend className="mb-2">
+                <span className="inline-flex items-center gap-2 font-bold">
+                  <StaticIcon icon={group.icon} className="size-5 shrink-0 text-accent" />
+                  <span className="relative isolate">
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-[30%] left-0 -z-1 h-[40%] w-full -rotate-3 bg-accent/30"
+                    />
+                    {group.label}
+                  </span>
+                </span>
+              </legend>
+              <div className="flex flex-wrap gap-2">
+                {group.options.map((value) => (
+                  <GlassButton
+                    key={value}
+                    material="tinted"
+                    size="sm"
+                    pull={false}
+                    aria-pressed={group.isSelected(value)}
+                    disabled={!filters}
+                    className={`${glassButtonSurfaceClassName} h-auto! min-h-8 max-w-full wrap-anywhere whitespace-normal! px-3! py-1 text-start aria-pressed:bg-accent/20! aria-pressed:inset-ring-2 aria-pressed:inset-ring-current dark:aria-pressed:bg-accent/20!`}
+                    onClick={() => group.toggle(value)}
+                  >
+                    {group.prefix}
+                    {value}
+                  </GlassButton>
+                ))}
+              </div>
+            </fieldset>
+          ))}
         {hasFilter && (
-          <button
-            className="inline-flex items-center gap-1 text-xs text-secondary hover:text-accent transition-colors"
-            onClick={clearAll}
-            title="清空筛选"
-          >
-            <StaticIcon icon={riRestartLine} className="size-4" />
-            清空
-          </button>
+          <div>
+            <GlassButton
+              material="tinted"
+              size="sm"
+              className={glassButtonSurfaceClassName}
+              icon={<StaticIcon icon={riRestartLine} />}
+              iconPosition="start"
+              onClick={() => setFilters(emptyFilters)}
+            >
+              清空筛选
+            </GlassButton>
+          </div>
         )}
       </div>
-      <div className="flex flex-wrap gap-2">
-        {sortedCategories.map((c) => (
-          <button
-            key={c}
-            onClick={() => toggleCategory(c)}
-            className={`${chipBase} ${category === c ? chipOn : chipOff}`}
-          >
-            {c}
-          </button>
-        ))}
-      </div>
-      <SectionTitle icon={riPriceTag3Line}>标签</SectionTitle>
-      <div className="flex flex-wrap gap-2">
-        {sortedTags.map((t) => {
-          const active = selectedTags.includes(t)
-          return (
-            <button
-              key={t}
-              onClick={() => toggleTag(t)}
-              className={`${chipBase} ${active ? chipOn : chipOff}`}
-            >
-              #{t}
-            </button>
-          )
-        })}
-      </div>
-      <SectionTitle icon={riCalendar2Line}>年份</SectionTitle>
-      <div className="flex flex-wrap gap-2">
-        {sortedYears.map((y) => (
-          <button
-            key={y}
-            onClick={() => toggleYear(y)}
-            className={`${chipBase} font-['Atkinson'] ${year === y ? chipOn : chipOff}`}
-          >
-            {y}
-          </button>
-        ))}
-      </div>
-    </div>
+    </section>
   )
 }
 
-function filterTimeline(category: string | null, tags: string[], year: number | null) {
+function filterTimeline({ category, tags, year }: Filters) {
   const container = document.getElementById('archives-timeline')
   if (!container) return
-  const items = Array.from(container.querySelectorAll<HTMLLIElement>('li[data-category]'))
-  for (const li of items) {
-    const itemCategory = li.dataset.category || ''
-    const itemTags = (li.dataset.tags || '').split(',').filter(Boolean)
-    const group = li.closest<HTMLElement>('[data-year]')
-    const itemYear = group ? Number(group.dataset.year) : NaN
-    const matchCategory = category ? itemCategory === category : true
-    const matchTags = tags.length ? tags.every((t) => itemTags.includes(t)) : true
-    const matchYear = year ? itemYear === year : true
-    li.style.display = matchCategory && matchTags && matchYear ? '' : 'none'
+
+  let anyVisible = false
+  for (const group of container.querySelectorAll<HTMLElement>('[data-year]')) {
+    let groupVisible = false
+    for (const item of group.querySelectorAll<HTMLLIElement>('li[data-category]')) {
+      const itemTags = (item.dataset.tags || '').split(',')
+      const matches =
+        (!category || item.dataset.category === category) &&
+        (!year || group.dataset.year === year) &&
+        tags.every((tag) => itemTags.includes(tag))
+      item.hidden = !matches
+      groupVisible ||= matches
+    }
+    group.hidden = !groupVisible
+    anyVisible ||= groupVisible
   }
-  const groups = Array.from(container.querySelectorAll<HTMLElement>('[data-year]'))
-  for (const group of groups) {
-    const lis = Array.from(group.querySelectorAll<HTMLLIElement>('li[data-category]'))
-    const anyVisible = lis.some((li) => li.style.display !== 'none')
-    group.style.display = anyVisible ? '' : 'none'
-  }
+  const empty = document.getElementById('archives-empty')
+  if (empty) empty.hidden = anyVisible
 }

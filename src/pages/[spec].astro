@@ -1,4 +1,4 @@
-﻿---
+---
 import type { GetStaticPaths } from 'astro'
 import type { CollectionEntry } from 'astro:content'
 import { getCollection, render } from 'astro:content'
@@ -11,8 +11,7 @@ import FriendList from '@/components/FriendList.astro'
 import FriendCircle from '@/components/FriendCircle.astro'
 import ProjectList from '@/components/ProjectList.astro'
 import ServiceList from '@/components/ServiceList.astro'
-import { ReadingProgress } from '@/components/post/ReadingProgress'
-import { PostToc } from '@/components/post/PostToc'
+import { PostTocPanel } from '@/components/post/PostToc'
 import { Comments } from '@/components/comment'
 import { getEntrySlug } from '@/utils/content'
 
@@ -106,11 +105,7 @@ const isMdContentEmpty = typeof md.body === 'string' ? md.body.trim().length ===
           data-pagefind-ignore
         >
           <aside class="sticky top-20">
-            <SectionBlock title="目录">
-              <PostToc headings={headings} client:load />
-              <hr class="my-2 border-primary max-w-[100px]" />
-              <ReadingProgress client:load />
-            </SectionBlock>
+            <PostTocPanel headings={headings} client:load />
           </aside>
         </div>
         <div class="lg:col-start-2">{md.data.comments && <Comments />}</div>

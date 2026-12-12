@@ -1,98 +1,41 @@
 ---
 import { Icon } from 'astro-icon/components'
+import { FriendCard } from './FriendCard'
 import { friends, lostFriends } from '@/content/friends/friends'
-
-type Friend = {
-  title: string
-  description: string
-  avatar: string
-  link: string
-  background?: string
-}
-
-const toFriends = (list: any[]) =>
-  (list || []).map((x: any) => ({
-    title: x.title,
-    description: x.description ?? '',
-    avatar: x.avatar ?? '',
-    link: x.link ?? '',
-    background: x.background ?? '',
-  })) as Friend[]
-
-const activeFriends = toFriends(friends)
-const lostFriendList = toFriends(lostFriends)
 ---
 
-<ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-  {
-    activeFriends.map((friend) => (
-      <li>
-        <a href={friend.link} target="_blank" rel="noopener noreferrer external">
-          <div
-            class="p-4 flex gap-2 bg-accent/10 bg-cover bg-center rounded-lg group"
-            style={
-              friend.background
-                ? {
-                    backgroundImage: `linear-gradient(rgb(var(--color-bg-primary) / 0.72), rgb(var(--color-bg-primary) / 0.72)), url("${friend.background}")`,
-                  }
-                : undefined
-            }
-          >
-            <img
-              class="shrink-0 size-16 object-contain rounded-full"
-              src={friend.avatar}
-              alt={`Friend avatar: ${friend.title}`}
-              loading="lazy"
-            />
-            <div class="min-w-0 grow">
-              <div class="truncate font-bold text-xl group-hover:text-accent">{friend.title}</div>
-              <div class="text-sm line-clamp-2">{friend.description}</div>
-            </div>
-            <Icon class="shrink-0 group-hover:text-accent" name="ri:external-link-line" />
-          </div>
-        </a>
-      </li>
-    ))
-  }
-</ul>
-
 {
-  lostFriendList.length > 0 && (
-    <section class="mt-12">
-      <h2 class="text-2xl font-bold mb-4">已失联的朋友</h2>
-      <p class="text-sm text-secondary mb-6">这些站点暂时无法联系，仍然保留在这里。</p>
-      <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-        {lostFriendList.map((friend) => (
-          <li>
-            <a href={friend.link} target="_blank" rel="noopener noreferrer external">
-              <div
-                class="p-4 flex gap-2 bg-accent/10 bg-cover bg-center rounded-lg group"
-                style={
-                  friend.background
-                    ? {
-                        backgroundImage: `linear-gradient(rgb(var(--color-bg-primary) / 0.72), rgb(var(--color-bg-primary) / 0.72)), url("${friend.background}")`,
-                      }
-                    : undefined
-                }
-              >
-                <img
-                  class="shrink-0 size-16 object-contain rounded-full"
-                  src={friend.avatar}
-                  alt={`Friend avatar: ${friend.title}`}
-                  loading="lazy"
-                />
-                <div class="min-w-0 grow">
-                  <div class="truncate font-bold text-xl group-hover:text-accent">
-                    {friend.title}
-                  </div>
-                  <div class="text-sm line-clamp-2">{friend.description}</div>
-                </div>
-                <Icon class="shrink-0 group-hover:text-accent" name="ri:external-link-line" />
-              </div>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
+  [friends, lostFriends].map(
+    (group, index) =>
+      group.length > 0 && (
+        <section class:list={{ 'mt-12': index === 1 }}>
+          {index === 1 && (
+            <>
+              <h2 class="text-2xl font-bold mb-4">已失联的朋友</h2>
+              <p class="text-sm text-secondary mb-6">这些站点暂时无法联系，仍然保留在这里。</p>
+            </>
+          )}
+          <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {group.map(({ title, avatar, description, link, ...rest }) => (
+              <li class="min-w-0 @container">
+                <FriendCard
+                  client:visible
+                  title={title}
+                  avatar={avatar}
+                  description={description}
+                  link={link}
+                  background={
+                    'background' in rest && typeof rest.background === 'string'
+                      ? rest.background
+                      : undefined
+                  }
+                >
+                  <Icon aria-hidden="true" class="size-4" name="ri:external-link-line" />
+                </FriendCard>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ),
   )
 }

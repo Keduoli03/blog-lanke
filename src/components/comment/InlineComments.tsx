@@ -2,10 +2,19 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom'
 import type { IconifyIcon } from '@iconify/types'
 import { StaticIcon } from '@/components/header/StaticIcon'
+import { GlassLayer } from '@/components/liquid-glass/glass-layer'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
+import {
+  drawerGlass,
+  glassButtonSurfaceClassName,
+  glassIconButtonClassName,
+  navigationDropdownGlass,
+} from '@/styles/glass-theme'
 import {
   riArrowUpLine,
   riChat3Line,
   riChatQuoteLine,
+  riCloseLine,
   riFileCopyLine,
   riLinkM,
   riLinksLine,
@@ -537,7 +546,7 @@ export function InlineComments({
   useLayoutEffect(() => {
     const element = menuRef.current
     if (!menu || !element) return
-    const { width, height } = element.getBoundingClientRect()
+    const { offsetWidth: width, offsetHeight: height } = element
     const maxLeft = window.innerWidth - width - MENU_VIEWPORT_GAP
     const left = Math.max(MENU_VIEWPORT_GAP, Math.min(menu.left, maxLeft))
     const top =
@@ -876,109 +885,125 @@ export function InlineComments({
         createPortal(
           <div
             ref={menuRef}
-            className="inline-comment-menu"
+            className="inline-comment-menu isolate rounded-2xl"
+            data-glass-host=""
             style={{ left: menu.left, top: menu.top }}
             role="menu"
             aria-label="文章操作"
             data-inline-comments-ui
             onContextMenu={(event) => event.preventDefault()}
           >
-            {menuGroups.map((group, index) => (
-              <div key={group[0].key} className="inline-comment-menu-group" role="group">
-                {index > 0 && <div className="inline-comment-menu-separator" role="separator" />}
-                {group.map((action) => (
-                  <button
-                    key={action.key}
-                    type="button"
-                    className="inline-comment-menu-item"
-                    role="menuitem"
-                    data-copied={copiedKey === action.key || undefined}
-                    onClick={() => void action.run()}
-                  >
-                    <StaticIcon icon={action.icon} className="inline-comment-menu-icon" />
-                    <span className="inline-comment-menu-label">
-                      {copiedKey === action.key ? '已复制' : action.label}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            ))}
-            {!menu.selectionText && (
-              <p className="inline-comment-menu-hint">选中正文文字即可评论</p>
-            )}
+            <GlassLayer material="tinted" swell={false} {...navigationDropdownGlass} />
+            <div className="relative overflow-y-auto overscroll-contain p-1.5">
+              {menuGroups.map((group, index) => (
+                <div key={group[0].key} className="inline-comment-menu-group" role="group">
+                  {index > 0 && <div className="inline-comment-menu-separator" role="separator" />}
+                  {group.map((action) => (
+                    <button
+                      key={action.key}
+                      type="button"
+                      className="inline-comment-menu-item"
+                      role="menuitem"
+                      data-copied={copiedKey === action.key || undefined}
+                      onClick={() => void action.run()}
+                    >
+                      <StaticIcon icon={action.icon} className="inline-comment-menu-icon" />
+                      <span className="inline-comment-menu-label">
+                        {copiedKey === action.key ? '已复制' : action.label}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ))}
+              {!menu.selectionText && (
+                <p className="inline-comment-menu-hint">选中正文文字即可评论</p>
+              )}
+            </div>
           </div>,
           document.body,
         )}
 
-      {isOpen && activeSelector && (
-        <div className="inline-comment-overlay" role="presentation">
-          <button
-            type="button"
-            className="inline-comment-backdrop"
-            aria-label="关闭划词评论"
-            onClick={() => setIsOpen(false)}
-          />
-          <aside
-            className="inline-comment-panel"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="inline-comment-title"
-          >
-            <header className="inline-comment-panel-header">
-              <div>
-                <span className="inline-comment-eyebrow">正文讨论</span>
-                <h2 id="inline-comment-title">评论这段文字</h2>
-              </div>
-              <button
-                type="button"
-                className="inline-comment-close"
-                aria-label="关闭"
-                onClick={() => setIsOpen(false)}
-              >
-                ×
-              </button>
-            </header>
-
-            <blockquote className="inline-comment-quote">{activeSelector.quote}</blockquote>
-
-            <section className="inline-comment-thread" aria-label="相关讨论">
-              <div className="inline-comment-thread-heading">
-                <h3>相关讨论</h3>
-                <span>{activeDiscussion?.comments.length ?? 0} 条</span>
-              </div>
-              {isLoading ? (
-                <p className="inline-comment-status">正在加载评论…</p>
-              ) : loadError ? (
-                <button
-                  type="button"
-                  className="inline-comment-retry"
-                  onClick={() => loadComments()}
-                >
-                  加载失败，点击重试
-                </button>
-              ) : activeDiscussion?.comments.length ? (
-                <div className="artalk inline-comment-thread-artalk">
-                  <div className="atk-list">
-                    <div className="atk-list-body">
-                      <div ref={threadHostRef} className="atk-list-comments-wrap" />
-                    </div>
+      {isOpen &&
+        activeSelector &&
+        createPortal(
+          <div className="inline-comment-overlay" data-inline-comments-ui role="presentation">
+            <button
+              type="button"
+              className="inline-comment-backdrop"
+              aria-label="关闭划词评论"
+              onClick={() => setIsOpen(false)}
+            />
+            <aside
+              className="inline-comment-panel isolate rounded-l-3xl"
+              data-glass-host=""
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="inline-comment-title"
+            >
+              <GlassLayer material="tinted" swell={false} {...drawerGlass} />
+              <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain rounded-[inherit] wrap-anywhere">
+                <header className="inline-comment-panel-header">
+                  <div>
+                    <span className="inline-comment-eyebrow">正文讨论</span>
+                    <h2 id="inline-comment-title">评论这段文字</h2>
                   </div>
-                  {renderedThreadCount === 0 && (
-                    <p className="inline-comment-status">正在准备评论内容…</p>
-                  )}
-                </div>
-              ) : (
-                <p className="inline-comment-status">还没有讨论，来说说你的看法吧。</p>
-              )}
-            </section>
+                  <GlassButton
+                    type="button"
+                    material="tinted"
+                    className={glassIconButtonClassName}
+                    aria-label="关闭"
+                    onClick={() => setIsOpen(false)}
+                  >
+                    <StaticIcon icon={riCloseLine} className="size-5!" />
+                  </GlassButton>
+                </header>
 
-            <section className="inline-comment-composer" aria-label="发表评论">
-              {!instance && <p className="inline-comment-status">正在加载 Artalk 编辑器…</p>}
-              <div ref={composerHostRef} className="artalk inline-comment-artalk-host" />
-            </section>
-          </aside>
-        </div>
-      )}
+                <blockquote className="inline-comment-quote">{activeSelector.quote}</blockquote>
+
+                <section className="inline-comment-thread" aria-label="相关讨论">
+                  <div className="inline-comment-thread-heading">
+                    <h3>相关讨论</h3>
+                    {!isLoading && !loadError && (
+                      <span>{activeDiscussion?.comments.length ?? 0} 条</span>
+                    )}
+                  </div>
+                  {isLoading ? (
+                    <p className="inline-comment-status">正在加载评论…</p>
+                  ) : loadError ? (
+                    <GlassButton
+                      type="button"
+                      size="sm"
+                      material="tinted"
+                      className={`${glassButtonSurfaceClassName} max-w-full h-auto! min-h-8 whitespace-normal!`}
+                      onClick={() => loadComments()}
+                    >
+                      加载失败，点击重试
+                    </GlassButton>
+                  ) : activeDiscussion?.comments.length ? (
+                    <div className="artalk inline-comment-thread-artalk">
+                      <div className="atk-list">
+                        <div className="atk-list-body">
+                          <div ref={threadHostRef} className="atk-list-comments-wrap" />
+                        </div>
+                      </div>
+                      {renderedThreadCount === 0 && (
+                        <p className="inline-comment-status">正在准备评论内容…</p>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="inline-comment-status">还没有讨论，来说说你的看法吧。</p>
+                  )}
+                </section>
+
+                <section className="inline-comment-composer" aria-label="发表评论">
+                  {!instance && <p className="inline-comment-status">正在加载 Artalk 编辑器…</p>}
+                  <div ref={composerHostRef} className="artalk inline-comment-artalk-host" />
+                </section>
+              </div>
+            </aside>
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }

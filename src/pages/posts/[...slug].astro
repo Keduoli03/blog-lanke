@@ -1,4 +1,4 @@
-﻿---
+---
 import type { CollectionEntry } from 'astro:content'
 import type { GetStaticPaths } from 'astro'
 import MarkdownLayout from '@/layouts/MarkdownLayout.astro'
@@ -6,11 +6,9 @@ import { getSortedPosts, getEntrySlug } from '@/utils/content'
 import { getPostRouteProps } from '@/utils/post-route'
 import { getPostUrl } from '@/utils/post-url'
 import MarkdownWrapper from '@/components/MarkdownWrapper.astro'
-import SectionBlock from '@/components/SectionBlock.astro'
-import { PostToc } from '@/components/post/PostToc'
+import { PostTocPanel } from '@/components/post/PostToc'
 import PostMetaInfo from '@/components/post/PostMetaInfo.astro'
 import PostArchiveInfo from '@/components/post/PostArchiveInfo.astro'
-import { ReadingProgress } from '@/components/post/ReadingProgress'
 import Outdate from '@/components/post/Outdate.astro'
 import PostNav from '@/components/post/PostNav.astro'
 import { Comments } from '@/components/comment'
@@ -179,16 +177,17 @@ const shouldShowAiSummary = current?.data.aiSummary
           data-pagefind-ignore
         >
           <aside class="sticky top-20">
-            <SectionBlock title="目录">
-              <PostToc headings={headings} client:load />
-              <hr class="my-2 border-primary max-w-[100px]" />
-              <ReadingProgress client:load />
-            </SectionBlock>
-            <ActionAside client:idle />
+            <PostTocPanel headings={headings} client:load />
+            <div class="absolute left-0 top-full mt-6">
+              <ActionAside slug={mdSlug} title={current.data.title} client:idle />
+            </div>
           </aside>
         </div>
         <div class="lg:col-start-2" data-pagefind-ignore>
           <section class="space-y-6">
+            <div class="xl:hidden">
+              <ActionAside slug={mdSlug} title={current.data.title} client:idle />
+            </div>
             <PostCopyright
               title={current.data.title}
               slug={mdSlug}

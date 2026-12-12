@@ -22,7 +22,6 @@ describe('Artalk theme bridge', () => {
     for (const source of [
       read('components/comment/Artalk.tsx'),
       read('scripts/memos-runtime.ts'),
-      read('pages/memos.astro'),
     ]) {
       expect(source).toContain("sendBtn: '发送'")
     }

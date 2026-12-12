@@ -2,6 +2,7 @@
 import type { CollectionEntry } from 'astro:content'
 import { Icon } from 'astro-icon/components'
 import { getPostUrl } from '@/utils/post-url'
+import { PostNavLink } from './PostNavLink'
 
 interface Props {
   prev?: CollectionEntry<'posts'> | { data: { title: string }; slug?: string }
@@ -16,25 +17,27 @@ const pUrl = prevUrl || (prev && 'id' in prev ? getPostUrl(prev) : undefined)
 const nUrl = nextUrl || (next && 'id' in next ? getPostUrl(next) : undefined)
 ---
 
-<div class="grid grid-cols-2" class:list={[className]}>
-  <div>
-    {
-      prev && pUrl && (
-        <a class="flex items-center gap-2 hover:text-accent" href={pUrl}>
-          <Icon name="ri:arrow-left-line" />
-          <span>{prev.data.title}</span>
-        </a>
-      )
-    }
-  </div>
-  <div>
-    {
-      next && nUrl && (
-        <a class="flex items-center justify-end gap-2 hover:text-accent" href={nUrl}>
-          <span>{next.data.title}</span>
-          <Icon name="ri:arrow-right-line" />
-        </a>
-      )
-    }
-  </div>
-</div>
+{
+  ((prev && pUrl) || (next && nUrl)) && (
+    <nav
+      id="post-navigation"
+      aria-label="文章翻页"
+      class:list={[
+        'grid grid-cols-1 gap-4',
+        prev && pUrl && next && nUrl && 'sm:grid-cols-2',
+        className,
+      ]}
+    >
+      {prev && pUrl && (
+        <PostNavLink client:visible href={pUrl} direction="prev" title={prev.data.title}>
+          <Icon name="ri:arrow-left-line" aria-hidden="true" />
+        </PostNavLink>
+      )}
+      {next && nUrl && (
+        <PostNavLink client:visible href={nUrl} direction="next" title={next.data.title}>
+          <Icon name="ri:arrow-right-line" aria-hidden="true" />
+        </PostNavLink>
+      )}
+    </nav>
+  )
+}

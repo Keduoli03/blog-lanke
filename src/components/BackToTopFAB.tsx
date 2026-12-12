@@ -1,6 +1,8 @@
 import { type ReactNode, useEffect, useState } from 'react'
 import { riChat1Line, riRocket2Line } from '@/icons/ri'
 import { StaticIcon } from '@/components/header/StaticIcon'
+import { GlassButton } from '@/components/liquid-glass/glass-button'
+import { glassIconButtonClassName } from '@/styles/glass-theme'
 
 function shouldShowFloatingActions(pathname: string) {
   const path = pathname.replace(/\/+$/, '') || '/'
@@ -14,10 +16,12 @@ function shouldShowFloatingActions(pathname: string) {
 
 export function BackToTopFAB() {
   const [visible, setVisible] = useState(false)
+  const [hasComments, setHasComments] = useState(false)
 
   useEffect(() => {
     const syncVisibility = () => {
       setVisible(shouldShowFloatingActions(window.location.pathname))
+      setHasComments(Boolean(document.getElementById('comments')))
     }
 
     syncVisibility()
@@ -27,7 +31,7 @@ export function BackToTopFAB() {
 
   return (
     <div className="fixed right-4 bottom-6 z-10" style={{ display: visible ? 'block' : 'none' }}>
-      <Buttons />
+      <Buttons hasComments={hasComments} />
     </div>
   )
 }
@@ -44,46 +48,45 @@ function FabButton({
   dataAction: 'comments' | 'rocket'
 }) {
   return (
-    <button
+    <GlassButton
       data-back-to-top-action={dataAction}
       data-back-to-top-rocket={dataAction === 'rocket' ? '' : undefined}
-      className="size-10 flex items-center justify-center rounded-full shadow-lg shadow-zinc-800/5 border border-primary bg-white/50 dark:bg-zinc-800/50 backdrop-blur cursor-pointer transition-[opacity,transform] duration-200 ease-out"
-      style={{
-        opacity: 1,
-        transform: 'scale(1)',
-        pointerEvents: 'auto',
-      }}
-      type="button"
+      material="tinted"
+      size="md"
+      className={glassIconButtonClassName}
       aria-label={label}
-      tabIndex={0}
       onClick={onClick}
     >
       {children}
-    </button>
+    </GlassButton>
   )
 }
 
-function Buttons() {
-  const handleBackToTop = () => {
+function Buttons({ hasComments }: { hasComments: boolean }) {
+  function scrollTo(top: number) {
     window.scrollTo({
-      top: 0,
-      behavior: 'smooth',
+      top,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'instant'
+        : 'smooth',
     })
   }
   const handleScrollToComments = () => {
     const el = document.getElementById('comments')
     if (!el) return
     const top = el.getBoundingClientRect().top + window.scrollY - 72
-    window.scrollTo({ top, behavior: 'smooth' })
+    scrollTo(top)
   }
 
   return (
     <div className="flex flex-col gap-3 items-end">
-      <FabButton label="Go to comments" onClick={handleScrollToComments} dataAction="comments">
-        <StaticIcon icon={riChat1Line} className="size-5" />
-      </FabButton>
-      <FabButton label="Back to top" onClick={handleBackToTop} dataAction="rocket">
-        <StaticIcon icon={riRocket2Line} className="size-5" />
+      {hasComments && (
+        <FabButton label="Go to comments" onClick={handleScrollToComments} dataAction="comments">
+          <StaticIcon icon={riChat1Line} />
+        </FabButton>
+      )}
+      <FabButton label="Back to top" onClick={() => scrollTo(0)} dataAction="rocket">
+        <StaticIcon icon={riRocket2Line} />
       </FabButton>
     </div>
   )

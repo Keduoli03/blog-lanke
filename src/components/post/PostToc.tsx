@@ -1,6 +1,10 @@
 import type { MarkdownHeading } from 'astro'
 import clsx from 'clsx'
 import { startTransition, useLayoutEffect, useRef, useState } from 'react'
+import { GlassLayer } from '@/components/liquid-glass/glass-layer'
+import { sharePanelGlass } from '@/styles/glass-theme'
+import { getMarkdownAnchorOffset } from '@/utils/markdown-anchor'
+import { ReadingProgress } from './ReadingProgress'
 
 function useActiveItem() {
   const [isReady, setIsReady] = useState(false)
@@ -10,9 +14,13 @@ function useActiveItem() {
     let headingOffsets: Array<{ id: string; offset: number }> = []
     let frameId: number | null = null
     let shouldMeasure = true
+    let fixedNavigation: NodeListOf<Element>
 
     const updateActiveItem = (currentScrollY: number, deferUpdate = true) => {
-      const readingPosition = currentScrollY + 80
+      const readingOffset = fixedNavigation.length
+        ? getMarkdownAnchorOffset(fixedNavigation) + 2
+        : 80
+      const readingPosition = currentScrollY + readingOffset
       let low = 0
       let high = headingOffsets.length - 1
       let activeIndex = -1
@@ -44,6 +52,7 @@ function useActiveItem() {
 
       if (shouldMeasure) {
         shouldMeasure = false
+        fixedNavigation = document.querySelectorAll('[data-site-header], [data-header-pill]')
         const $article = document.querySelector('#markdown-wrapper')
         const $headings = $article
           ? Array.from($article.querySelectorAll<HTMLElement>('h1,h2,h3,h4,h5,h6'))
@@ -72,6 +81,10 @@ function useActiveItem() {
     window.addEventListener('resize', scheduleMeasure)
     document.addEventListener('astro:page-load', scheduleMeasure)
     document.addEventListener('swup:contentReplaced', scheduleMeasure)
+    const article = document.getElementById('markdown-wrapper')
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scheduleMeasure)
+    if (article) observer?.observe(article)
     runFrame(false)
     const readyTimer = window.setTimeout(() => setIsReady(true), 0)
 
@@ -80,6 +93,7 @@ function useActiveItem() {
       window.removeEventListener('resize', scheduleMeasure)
       document.removeEventListener('astro:page-load', scheduleMeasure)
       document.removeEventListener('swup:contentReplaced', scheduleMeasure)
+      observer?.disconnect()
       if (frameId !== null) cancelAnimationFrame(frameId)
       window.clearTimeout(readyTimer)
     }
@@ -88,17 +102,32 @@ function useActiveItem() {
   return { activeItem, isReady }
 }
 
+export function PostTocPanel({ headings }: { headings: MarkdownHeading[] }) {
+  return (
+    <section
+      data-glass-host=""
+      className="relative min-w-0 rounded-2xl border border-primary bg-primary/85 text-primary backdrop-blur-md [--glass-tint:rgb(var(--color-bg-primary))]"
+    >
+      <GlassLayer swell={false} {...sharePanelGlass} />
+      <div className="relative p-4">
+        {headings.length > 0 && (
+          <nav aria-label="文章目录">
+            <h2 className="mb-4 font-bold uppercase tracking-widest text-accent">目录</h2>
+            <PostToc headings={headings} />
+            <hr className="my-2 max-w-25 border-primary" />
+          </nav>
+        )}
+        <ReadingProgress />
+      </div>
+    </section>
+  )
+}
+
 export function PostToc({ headings }: { headings: MarkdownHeading[] }) {
   const { activeItem, isReady } = useActiveItem()
 
   return (
-    <ul
-      className="relative overflow-y-auto space-y-2 group text-sm"
-      style={{
-        maxHeight: 'min(380px, calc(100vh - 250px))',
-        scrollbarWidth: 'none',
-      }}
-    >
+    <ul className="relative max-h-[min(calc(var(--spacing)*95),max(30dvh,calc(100dvh-var(--spacing)*63)))] space-y-2 overflow-x-hidden overflow-y-auto overscroll-y-contain text-sm [scrollbar-width:none]!">
       {headings.map((item) => (
         <TocItem
           key={item.slug}
@@ -161,11 +190,9 @@ export function TocItem({
       ></span>
       <a
         className={clsx(
-          'inline-block pl-8 opacity-60 focus-visible:opacity-100',
-          animate && 'transition-opacity duration-300',
-          isActive
-            ? 'opacity-100'
-            : 'group-hover:opacity-100 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100',
+          'block rounded-lg py-1 pr-2 pl-8 wrap-anywhere focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current',
+          animate && 'motion-safe:transition-colors motion-safe:duration-300',
+          isActive ? 'text-primary' : 'text-secondary hover:text-primary',
         )}
         href={`#${slug}`}
         aria-current={isActive ? 'location' : undefined}

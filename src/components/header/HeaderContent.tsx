@@ -1,8 +1,15 @@
 ﻿import { useState } from 'react'
 import { menus } from '@/config.json'
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef, type PointerEvent } from 'react'
 import { clsx } from 'clsx'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, LayoutGroup, motion, useMotionValue } from 'framer-motion'
+import { GlassLayer } from '@/components/liquid-glass/glass-layer'
+import {
+  floatingNavigationGlass,
+  navigationGlass,
+  navigationSlide,
+  navigationDrag,
+} from '@/styles/glass-theme'
 import { usePathName, useShouldAccessibleMenuShow, useShouldHeaderMetaShow } from './hooks'
 import { RootPortal } from '@/components/RootPortal'
 import { StaticIcon } from './StaticIcon'
@@ -48,7 +55,7 @@ function AnimatedMenu({ initialPathName }: { initialPathName: string }) {
       aria-hidden={shouldHeaderMetaShow}
       inert={shouldHeaderMetaShow}
     >
-      <HeaderMenu isBgShow={false} initialPathName={initialPathName} />
+      <HeaderMenu initialPathName={initialPathName} />
     </div>
   )
 }
@@ -62,12 +69,12 @@ function AccessibleMenu({ initialPathName }: { initialPathName: string }) {
         {shouldShow && (
           <motion.div
             data-header-accessible-menu
-            className="fixed z-[100] top-[64px] inset-x-0 hidden md:flex justify-center pointer-events-none"
+            className="fixed z-[100] top-[64px] inset-x-0 hidden md:flex justify-center pointer-events-none @container/header [&_nav]:pointer-events-auto"
             initial={{ y: '-50%', opacity: 0 }}
             animate={{ y: '-50%', opacity: 1 }}
             exit={{ y: '-50%', opacity: 0 }}
           >
-            <HeaderMenu isBgShow initialPathName={initialPathName} />
+            <HeaderMenu floating initialPathName={initialPathName} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -101,12 +108,101 @@ function markHeaderNavigation(event: React.MouseEvent<HTMLAnchorElement>) {
   }, 2000)
 }
 
-function HeaderMenu({ isBgShow, initialPathName }: { isBgShow: boolean; initialPathName: string }) {
+function navigationBounds(event: PointerEvent<HTMLElement>) {
+  const bounds = event.currentTarget.getBoundingClientRect()
+  const tolerance = bounds.height * navigationDrag.verticalTolerance
+  if (
+    event.clientX < bounds.left ||
+    event.clientX > bounds.right ||
+    event.clientY < bounds.top - tolerance ||
+    event.clientY > bounds.bottom + tolerance
+  )
+    return null
+
+  return bounds
+}
+
+function navigationDropTarget(event: PointerEvent<HTMLElement>) {
+  const bounds = navigationBounds(event)
+  if (!bounds) return null
+  const links = event.currentTarget.querySelectorAll<HTMLAnchorElement>('[data-navigation-link]')
+  for (const link of links) {
+    const rect = link.getBoundingClientRect()
+    if (event.clientX < rect.right || link === links[links.length - 1]) {
+      return { link, left: rect.left - bounds.left, width: rect.width }
+    }
+  }
+  return null
+}
+
+function HeaderMenu({
+  initialPathName,
+  floating = false,
+}: {
+  initialPathName: string
+  floating?: boolean
+}) {
   const pathName = usePathName()
-  const [mouseX, setMouseX] = useState(0)
-  const [mouseY, setMouseY] = useState(0)
-  const [radius, setRadius] = useState(0)
+  const groupId = useId()
   const [hasHydrated, setHasHydrated] = useState(false)
+  const [dragging, setDragging] = useState(false)
+  const pointer = useRef<{ id: number; start: number; offset: number; moved: boolean } | null>(null)
+  const lensX = useMotionValue(0)
+  const lensWidth = useMotionValue(0)
+
+  function startDrag(event: PointerEvent<HTMLElement>) {
+    if (
+      !event.isPrimary ||
+      event.button !== 0 ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return
+    const nav = event.currentTarget
+    const bounds = nav.getBoundingClientRect()
+    // Dropdowns are descendants of the nav but have their own interactions.
+    if (event.clientY < bounds.top || event.clientY > bounds.bottom) return
+    const target = navigationDropTarget(event)
+    if (!target) return
+    if (event.pointerType === 'mouse') event.preventDefault()
+    pointer.current = {
+      id: event.pointerId,
+      start: event.clientX,
+      offset: event.clientX - bounds.left - target.left,
+      moved: false,
+    }
+    lensWidth.set(target.width)
+    const origin = target.link.contains(event.target as Node) ? target.link : nav
+    origin.setPointerCapture(event.pointerId)
+  }
+
+  function moveDrag(event: PointerEvent<HTMLElement>) {
+    const drag = pointer.current
+    if (!drag || drag.id !== event.pointerId) return
+    if (!drag.moved && Math.abs(event.clientX - drag.start) < navigationDrag.threshold) return
+    if (!drag.moved) {
+      drag.moved = true
+      event.currentTarget.setPointerCapture(event.pointerId)
+    }
+    const bounds = navigationBounds(event)
+    setDragging(!!bounds)
+    if (!bounds) return
+    const left = event.clientX - bounds.left - drag.offset
+    lensX.set(Math.max(0, Math.min(left, bounds.width - lensWidth.get())))
+  }
+
+  function finishDrag(event: PointerEvent<HTMLElement>) {
+    const drag = pointer.current
+    if (!drag || drag.id !== event.pointerId) return
+    pointer.current = null
+    if (!drag.moved) return
+    setDragging(false)
+    if (event.type !== 'pointerup') return
+    const target = navigationDropTarget(event)
+    if (target && !target.link.hasAttribute('aria-current')) target.link.click()
+  }
 
   useEffect(() => setHasHydrated(true), [])
   const isMenuActive = (href: string) => {
@@ -116,40 +212,49 @@ function HeaderMenu({ isBgShow, initialPathName }: { isBgShow: boolean; initialP
     return currentPath === target || currentPath.startsWith(`${target}/`)
   }
 
-  const background = `radial-gradient(${radius}px circle at ${mouseX}px ${mouseY}px, rgb(var(--color-accent) / 0.12) 0%, transparent 65%)`
-
-  const handleMouseMove = ({ clientX, clientY, currentTarget }: React.MouseEvent) => {
-    const bounds = currentTarget.getBoundingClientRect()
-    setMouseX(clientX - bounds.left)
-    setMouseY(clientY - bounds.top)
-    setRadius(Math.sqrt(bounds.width ** 2 + bounds.height ** 2) / 2.5)
-  }
-
   return (
     <nav
       data-header-pill
-      className={clsx('relative rounded-full group pointer-events-auto duration-200', {
-        'bg-gradient-to-b from-zinc-50/70 to-white/90 shadow-lg shadow-zinc-800/5 ring-1 ring-zinc-900/5 backdrop-blur-md dark:from-zinc-900/70 dark:to-zinc-800/90 dark:ring-zinc-100/10':
-          isBgShow,
-      })}
-      onMouseMove={handleMouseMove}
+      data-glass-host=""
+      data-dragging={dragging || undefined}
+      onPointerDown={startDrag}
+      onDragStart={(event) => {
+        if (pointer.current) event.preventDefault()
+      }}
+      onPointerMove={moveDrag}
+      onPointerUp={finishDrag}
+      onPointerCancel={finishDrag}
+      onLostPointerCapture={(event) => {
+        if (event.target === event.currentTarget || !pointer.current?.moved) finishDrag(event)
+      }}
+      aria-label="主导航"
+      className="relative isolate w-max rounded-full p-1 text-primary backdrop-blur-md @max-nav/header:hidden"
     >
-      <div
-        className="pointer-events-none absolute -z-[1] -inset-px rounded-full opacity-0 duration-500 group-hover:opacity-100"
-        style={{ background }}
-        aria-hidden
-      ></div>
-      <div className="text-sm px-4 flex">
-        {menus.map((menu) => (
-          <HeaderMenuItem
-            key={menu.name}
-            href={menu.link}
-            title={menu.name}
-            icon={menu.icon}
-            isActive={isMenuActive(menu.link)}
-          />
-        ))}
-      </div>
+      <GlassLayer swell={false} {...(floating ? floatingNavigationGlass : navigationGlass)} />
+      {dragging && (
+        <motion.span
+          data-navigation-drag=""
+          data-glass-host=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 z-30 rounded-full"
+          style={{ x: lensX, width: lensWidth }}
+        >
+          <GlassLayer swell={false} live {...navigationDrag.glass} />
+        </motion.span>
+      )}
+      <LayoutGroup id={groupId}>
+        <div className="relative flex items-center whitespace-nowrap text-sm">
+          {menus.map((menu) => (
+            <HeaderMenuItem
+              key={menu.name}
+              href={menu.link}
+              title={menu.name}
+              icon={menu.icon}
+              isActive={isMenuActive(menu.link)}
+            />
+          ))}
+        </div>
+      </LayoutGroup>
     </nav>
   )
 }
@@ -181,37 +286,28 @@ function HeaderMenuItem({
     hasMounted.current = true
   }, [])
 
-  const handleMemosClick =
-    href === '/memos'
-      ? () => {
-          const once = () => {
-            document.removeEventListener('swup:content:replace', once as any)
-            if (location.pathname.startsWith('/memos')) {
-              ;(window as any).__MEMOS_PAGE_INITED__ = true
-              import('@/scripts/memos-runtime.ts').then((m) =>
-                m.default ? m.default() : undefined,
-              )
-            }
-          }
-          document.addEventListener('swup:content:replace', once as any)
-        }
-      : undefined
-
-  const handleClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    markHeaderNavigation(event)
-    handleMemosClick?.()
-  }
-
   const Link = (
     <a
+      data-navigation-link=""
+      draggable={false}
       className={clsx(
-        'relative block cursor-pointer px-4 py-1.5',
-        isActive ? 'text-accent' : 'hover:text-accent',
+        'relative block cursor-pointer rounded-full px-4 py-1.5 focus-visible:outline-2 focus-visible:outline-current',
+        isActive ? 'text-accent' : 'motion-safe:transition-colors',
       )}
       href={href}
-      onClick={handleClick}
+      aria-current={isActive ? 'page' : undefined}
+      onClick={markHeaderNavigation}
     >
-      <div className="flex items-center space-x-2">
+      {isActive && (
+        <motion.span
+          aria-hidden="true"
+          layoutId="current-page"
+          transition={navigationSlide}
+          data-navigation-lens=""
+          className="pointer-events-none absolute inset-0 rounded-full after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-linear-to-r after:from-transparent after:via-accent/70 after:to-transparent"
+        />
+      )}
+      <div className="relative flex items-center space-x-2">
         {isActive && (
           <motion.span
             initial={hasMounted.current ? { y: 8, opacity: 0, scale: 0.92 } : false}
@@ -226,9 +322,6 @@ function HeaderMenuItem({
         )}
         <span>{title}</span>
       </div>
-      {isActive && (
-        <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-accent/70 to-transparent"></div>
-      )}
     </a>
   )
 

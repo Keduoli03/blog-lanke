@@ -1,10 +1,19 @@
 // @vitest-environment jsdom
 import { afterEach, expect, test, vi } from 'vitest'
+import { createElement } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { FriendFeed } from '@/components/FriendFeed'
+
+let root: Root
+function renderFeed(avatars: Record<string, string> = {}) {
+  root = createRoot(document.getElementById('friend-circle-lite-root')!)
+  root.render(createElement(FriendFeed, { avatars }))
+}
 
 afterEach(() => {
+  root?.unmount()
   vi.unstubAllGlobals()
   document.body.innerHTML = ''
-  Reflect.deleteProperty(window, 'UserConfig')
 })
 
 test('local public assets resolve against the blog rather than the API', async () => {
@@ -25,10 +34,6 @@ test('local public assets resolve against the blog rather than the API', async (
 })
 
 test('the current local friend avatar replaces an old API avatar', async () => {
-  const { initFriendCircle } = await import('./cycle.js')
-  Object.assign(window, {
-    UserConfig: { friend_avatars: { 'https://example.com': '/images/friends/local.webp' } },
-  })
   document.body.innerHTML = '<div><div id="friend-circle-lite-root"></div></div>'
   vi.stubGlobal(
     'fetch',
@@ -46,7 +51,7 @@ test('the current local friend avatar replaces an old API avatar', async () => {
       }),
     }),
   )
-  initFriendCircle()
+  renderFeed({ 'https://example.com': '/images/friends/local.webp' })
   await vi.waitFor(() => expect(document.querySelectorAll('.card')).toHaveLength(1))
   for (const image of document.querySelectorAll<HTMLImageElement>('.card img')) {
     expect(image.src).toBe(window.location.origin + '/images/friends/local.webp')
@@ -54,7 +59,7 @@ test('the current local friend avatar replaces an old API avatar', async () => {
 })
 
 test('avatar failures use a local, author-specific placeholder', async () => {
-  const { createAvatarFallback, initFriendCircle } = await import('./cycle.js')
+  const { createAvatarFallback } = await import('./cycle.js')
   const first = createAvatarFallback('Alice')
   expect(first).toBe(createAvatarFallback('Alice'))
   expect(first).not.toBe(createAvatarFallback('Bob'))
@@ -84,13 +89,14 @@ test('avatar failures use a local, author-specific placeholder', async () => {
       }),
     }),
   )
-  initFriendCircle()
+  renderFeed()
   await vi.waitFor(() => expect(document.querySelectorAll('.card')).toHaveLength(2))
   const images = document.querySelectorAll<HTMLImageElement>('.card-author img')
   expect(images[0].src).toBe(first)
   expect(images[1].src).toBe('https://example.com/avatar.png')
   expect(images[1].dataset.fallback).not.toBe(first)
   expect(images[1].getAttribute('referrerpolicy')).toBe('no-referrer')
-  expect(images[1].getAttribute('onerror')).toContain('this.onerror=null')
+  images[1].dispatchEvent(new Event('error'))
+  expect(images[1].src).toBe(createAvatarFallback('Bob'))
   expect(document.body.innerHTML).not.toContain('Friend-Circle-Frontend/logo.png')
 })
