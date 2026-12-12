@@ -75,11 +75,24 @@
     );
     animation: var(--animate-friend-flow);
   }
-  :is(li, .memos-item):nth-of-type(3n + 2) .friend-shine::before {
+  .memos-item:nth-of-type(3n + 2) .friend-shine::before {
     animation-delay: var(--friend-ripple-delay);
   }
-  :is(li, .memos-item):nth-of-type(3n) .friend-shine::before {
+  .memos-item:nth-of-type(3n) .friend-shine::before {
     animation-delay: calc(var(--friend-ripple-delay) * 2);
+  }
+  @media (theme(--breakpoint-sm) <= width < theme(--breakpoint-lg)) {
+    .friend-grid > li:nth-child(odd) .friend-shine::before {
+      animation-delay: var(--friend-ripple-delay);
+    }
+  }
+  @media (width < theme(--breakpoint-sm)) or (width >= theme(--breakpoint-lg)) {
+    .friend-grid > li:nth-child(3n + 1) .friend-shine::before {
+      animation-delay: calc(var(--friend-ripple-delay) * 2);
+    }
+    .friend-grid > li:nth-child(3n + 2) .friend-shine::before {
+      animation-delay: var(--friend-ripple-delay);
+    }
   }
   .friend-shine::after {
     @apply opacity-0 transition-opacity;

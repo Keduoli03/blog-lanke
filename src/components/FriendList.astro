@@ -15,7 +15,7 @@ import { friends, lostFriends } from '@/content/friends/friends'
               <p class="text-sm text-secondary mb-6">这些站点暂时无法联系，仍然保留在这里。</p>
             </>
           )}
-          <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <ul class="friend-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {group.map(({ title, avatar, description, link, ...rest }) => (
               <li class="min-w-0 @container">
                 <FriendCard
