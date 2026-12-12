@@ -1661,9 +1661,10 @@ void main() {
 }
 `
 
-function createEngine(): GlassEngine | null {
+async function createEngine(): Promise<GlassEngine | null> {
   const glCanvas = document.createElement('canvas')
   const gl = glCanvas.getContext('webgl2', {
+    powerPreference: 'low-power',
     alpha: true,
     premultipliedAlpha: true,
     antialias: false,
@@ -1683,7 +1684,15 @@ function createEngine(): GlassEngine | null {
   if (!vs || !fs || !program) return null
   gl.attachShader(program, vs)
   gl.attachShader(program, fs)
+  const parallel = gl.getExtension('KHR_parallel_shader_compile')
   gl.linkProgram(program)
+  if (parallel) {
+    gl.flush()
+    while (!gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) {
+      if (gl.isContextLost()) return null
+      await new Promise<number>((resolve) => requestAnimationFrame(resolve))
+    }
+  }
   // A shader's own status is asked for only when linking fails: every such question waits for
   // the GPU, and a program that linked has answered it.
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
@@ -3488,7 +3497,8 @@ function createEngine(): GlassEngine | null {
     }
     pulls.clear()
     startCoast()
-    engine = undefined
+    engine = null
+    startup = undefined
   })
 
   return {
@@ -3549,14 +3559,25 @@ function createEngine(): GlassEngine | null {
   }
 }
 
-let engine: GlassEngine | null | undefined
+let engine: GlassEngine | null = null
+let startup: Promise<GlassEngine | null> | undefined
 
-/** The shared engine (created on first use, client only). `null` = no WebGL2: use the CSS look. */
-export function getGlassEngine(): GlassEngine | null {
-  if (typeof window === 'undefined') return null
-  if (engine === undefined) {
+export function prepareGlassEngine() {
+  if (!startup) {
     const lightweight = window.matchMedia?.('(pointer: coarse), (prefers-reduced-motion: reduce)')
-    engine = lightweight && !lightweight.matches ? createEngine() : null
+    startup =
+      lightweight && !lightweight.matches
+        ? createEngine()
+            .then((ready) => (engine = ready))
+            .catch((error) => {
+              console.warn('[liquid-glass] initialization failed', error)
+              return null
+            })
+        : Promise.resolve(null)
   }
+  return startup
+}
+
+export function getGlassEngine(): GlassEngine | null {
   return engine
 }

@@ -43,6 +43,7 @@
 // MIT — https://github.com/bilalgursen/liquid-glass
 
 import { isValidElement, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
+import { useGlassEngine } from './use-glass-engine'
 
 import { drawAround, drawDom } from './dom-snapshot'
 import {
@@ -556,12 +557,13 @@ export function GlassLayer({
     pulseRef.current?.()
   }, [pulse])
 
+  const engine = useGlassEngine(disabled)
   useEffect(() => {
+    if (!engine) return
     const canvas = canvasRef.current
     const host = canvas?.parentElement
     const ctx = canvas?.getContext('2d')
-    const engine = disabled ? null : getGlassEngine()
-    if (!canvas || !host || !ctx || !engine) return
+    if (!canvas || !host || !ctx) return
 
     const clear = material === 'clear'
     let w = 0
@@ -1315,7 +1317,7 @@ export function GlassLayer({
       nodRef.current = null
       unlit()
     }
-  }, [material, backdrop, live, roomX, roomY, fixedWidth, except, trigger, disabled, swell, pull])
+  }, [material, backdrop, live, roomX, roomY, fixedWidth, except, trigger, engine, swell, pull])
 
   return (
     <>

@@ -22,6 +22,10 @@ const titleWithSiteSuffix =
 
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site)
 const imageUrl = new URL(image, Astro.site)
+const quoteOrigin =
+  Astro.url.pathname === '/' && /^https?:\/\//.test(hero.yiyan)
+    ? URL.parse(hero.yiyan)?.origin
+    : undefined
 const sameAs = hero.socials.map((social) => social.url).filter((url) => url.startsWith('http'))
 const homepageData =
   Astro.url.pathname === '/'
@@ -55,6 +59,12 @@ const serializedJsonLd = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c'
 
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+{quoteOrigin && <link rel="preconnect" href={quoteOrigin} crossorigin="anonymous" />}
+{
+  Astro.url.pathname === '/' && (
+    <link rel="preload" as="image" href={author.avatar} fetchpriority="high" />
+  )
+}
 
 <link rel="apple-touch-icon" sizes="180x180" href={site.appleTouchIcon} />
 <link rel="icon" href={site.favicon} />

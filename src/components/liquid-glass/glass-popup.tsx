@@ -58,6 +58,7 @@
 // COPY VERBATIM. MIT — https://github.com/bilalgursen/liquid-glass
 
 import { Children, createContext, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useGlassEngine } from './use-glass-engine'
 
 import { drawAround, drawDom } from './dom-snapshot'
 import { GLOW, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, lerp, mixRgb, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
@@ -1464,7 +1465,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     const e = getGlassEngine()
     if (!e) {
       el.dataset.glassOff = ''
-      return () => {}
+      return () => { delete el.dataset.glassOff }
     }
     engine = e
     content = el
@@ -1668,7 +1669,8 @@ export function GlassPopupSurface({ popup: morph }: { popup: GlassPopup }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const holdRef = useRef<HTMLSpanElement>(null)
   const shadowRef = useRef<HTMLSpanElement>(null)
-  useEffect(() => morph.setPanel(canvasRef.current, holdRef.current, shadowRef.current), [morph])
+  const engine = useGlassEngine(false)
+  useEffect(() => morph.setPanel(canvasRef.current, holdRef.current, shadowRef.current), [morph, engine])
   return (
     <>
       <canvas ref={canvasRef} aria-hidden style={canvasStyle} />
@@ -1681,7 +1683,8 @@ export function GlassPopupSurface({ popup: morph }: { popup: GlassPopup }) {
 /** The anchor's share of the glass: the first child of the control that opens the popup. */
 export function GlassPopupAnchor({ popup }: { popup: GlassPopup }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  useEffect(() => popup.setTrigger(canvasRef.current), [popup])
+  const engine = useGlassEngine(false)
+  useEffect(() => popup.setTrigger(canvasRef.current), [popup, engine])
   return (
     <>
       <GlassStyles />
